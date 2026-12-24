@@ -17,12 +17,12 @@ import com.frenchgate.app.R
  * The themes to choose from. To add one: a case here, a `Look` below and a `ThemePack` in ThemePacks.kt.
  * The compiler points out whatever is missing.
  */
-enum class ThemeID { MEDIEVAL, CYBERPUNK, PARCHMENT, OLYMPUS }
+enum class ThemeID { MEDIEVAL, CYBERPUNK, PARCHMENT, OLYMPUS, ECLIPSE }
 
 /** The fonts for headings, all free to use and share. Their licences are in assets/licences. */
 @OptIn(ExperimentalTextApi::class)
 enum class Lettering(val font: Int, val weight: Int?) {
-    BODONI(R.font.libre_bodoni, 700), BARLOW(R.font.barlow_condensed, null), CORMORANT(R.font.cormorant_garamond, 700), MARCELLUS(R.font.marcellus, null);
+    BODONI(R.font.libre_bodoni, 700), BARLOW(R.font.barlow_condensed, null), CORMORANT(R.font.cormorant_garamond, 700), MARCELLUS(R.font.marcellus, null), JOST(R.font.jost, 500);
 
     val family by lazy {
         FontFamily(
@@ -57,7 +57,7 @@ class Look(
     val disc: List<Color>,
 ) {
     enum class Corners { SCOOPED, CUT, ROUND, NOTCHED }
-    enum class Frame { VINES, CIRCUITS, MEANDER }
+    enum class Frame { VINES, CIRCUITS, MEANDER, ORBITS }
 
     private fun heading(size: Int) = TextStyle(fontFamily = display.family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.2).sp)
     val hero = heading(40)
@@ -75,6 +75,7 @@ class Look(
             ThemeID.CYBERPUNK -> cyberpunk
             ThemeID.PARCHMENT -> parchment
             ThemeID.OLYMPUS -> olympus
+            ThemeID.ECLIPSE -> eclipse
         }
 
         /** Falls back to the first theme if the name is missing or from a newer version. */
@@ -121,6 +122,16 @@ class Look(
             onAction = rgb(0.995, 0.990, 0.970), ink = rgb(0.08, 0.14, 0.26),
             display = Lettering.MARCELLUS, bodyIsSerif = true, corners = Corners.NOTCHED, frame = Frame.MEANDER,
             mascot = Mascot.Pegasus, disc = listOf(rgb(1.0, 0.94, 0.70), rgb(0.98, 0.78, 0.46)))
+
+        private val eclipse = Look(
+            id = ThemeID.ECLIPSE, name = "Eclipse", summary = "Eight worlds under a black sun", isDark = true,
+            background = rgb(0.016, 0.020, 0.027), backgroundEnd = rgb(0.050, 0.062, 0.082),
+            panel = rgb(0.045, 0.053, 0.070), line = rgb(0.45, 0.53, 0.62), text = rgb(0.91, 0.93, 0.95), muted = rgb(0.60, 0.65, 0.72),
+            action = rgb(0.784, 1.0, 0.30), good = rgb(0.25, 0.95, 0.70), bad = rgb(1.0, 0.36, 0.34), accent = rgb(0.71, 0.61, 1.0),
+            onAction = rgb(0.020, 0.024, 0.031), ink = rgb(0.020, 0.024, 0.031),
+            display = Lettering.JOST, bodyIsSerif = false, corners = Corners.ROUND, frame = Frame.ORBITS,
+            mascot = Mascot.Ray(RayArt.Palette(light = rgb(0.91, 0.93, 0.95), back = rgb(0.784, 1.0, 0.30), body = rgb(0.13, 0.155, 0.195), deep = rgb(0.03, 0.036, 0.046))),
+            disc = listOf(rgb(0.80, 0.85, 0.92), rgb(0.30, 0.35, 0.44)))
     }
 }
 

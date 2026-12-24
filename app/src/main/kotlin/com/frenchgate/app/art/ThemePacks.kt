@@ -7,12 +7,14 @@ sealed interface Scene {
     class Castle(val colors: CastleColors) : Scene
     data object City : Scene
     data object Temple : Scene
+    data object Monolith : Scene
 
     /** Standing still. `openness` 0 is a lowered gate, 1 a raised one. */
     fun draw(context: Art, size: Extent, openness: Double) = when (this) {
         is Castle -> CastleArt.draw(context, size, openness, colors)
         City -> CityArt.draw(context, size, openness)
         Temple -> TempleArt.draw(context, size, openness)
+        Monolith -> MonolithArt.draw(context, size, openness)
     }
 }
 
@@ -50,6 +52,7 @@ class ThemePack(
             ThemeID.CYBERPUNK -> cyberpunk
             ThemeID.PARCHMENT -> parchment
             ThemeID.OLYMPUS -> olympus
+            ThemeID.ECLIPSE -> eclipse
         }
 
         private val storybook = mapOf(
@@ -91,6 +94,18 @@ class ThemePack(
             Section.SENTENCES to Host(CastMember.APOLLO, "Chaque phrase est une chanson.", "Every sentence is a song."),
             Section.MIXED to Host(CastMember.MASCOT, "Un peu de tout, au galop !", "A bit of everything, at a gallop!"),
         ), CastMember.PERSEUS, CastMember.MEDUSA)
+
+        private val eclipse = ThemePack(Scene.Monolith, CastMember.SENTINEL, Palettes.storybook, "IconEclipse", mapOf(
+            Section.VOCABULARY to Host(CastMember.ARCHIVIST, "Chaque mot devient une étoile.", "Every word becomes a star."),
+            Section.VERBS to Host(CastMember.SENTINEL, "Avance. La pierre se souvient.", "Move forward. Stone remembers."),
+            Section.NOUNS to Host(CastMember.SOVEREIGN, "Le soleil, la lune. Choisis.", "The sun, the moon. Choose."),
+            Section.PREPOSITIONS to Host(CastMember.DRIFTER, "Dans l'eau, sous l'eau, sans fin.", "In the water, under the water, without end."),
+            Section.ADVERBS to Host(CastMember.RUNNER, "Je ne m'arrête jamais.", "I never stop."),
+            Section.COGNATES to Host(CastMember.MIMIC, "Un visage dit vrai. L'autre ment.", "One face tells the truth. The other lies."),
+            Section.GRAMMAR to Host(CastMember.ARCHITECT, "Tout a une structure.", "Everything has a structure."),
+            Section.SENTENCES to Host(CastMember.VOICE, "Écoute. Je ne suis que du son.", "Listen. I am nothing but sound."),
+            Section.MIXED to Host(CastMember.MASCOT, "De tous les mondes à la fois.", "From every world at once."),
+        ), CastMember.MIMIC_TRUE, CastMember.MIMIC_FALSE)
     }
 }
 

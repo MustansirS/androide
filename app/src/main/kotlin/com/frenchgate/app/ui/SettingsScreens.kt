@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -166,13 +165,11 @@ fun SetupScreen(isServiceOn: Boolean, back: () -> Unit) {
 /** Chooses a theme, and shows everything in it below. */
 @Composable
 fun ThemesScreen(model: AppModel, back: () -> Unit) = Page(back, spacing = 14.dp) {
-    val app = LocalContext.current.applicationContext as App
-    DisposableEffect(Unit) { onDispose { app.matchIconToTheme() } }
     var isOpen by remember { mutableStateOf(false) }
     var mood by remember { mutableStateOf(Mood.CALM) }
     PageTitle("Themes")
     for (id in ThemeID.entries) ThemeCard(Look.named(id), Theme.look.id == id, Modifier.testTag("theme-${id.name}")) { model.useTheme(id) }
-    Caption("The app icon changes when you leave this screen.", align = TextAlign.Center)
+    Caption("The app icon changes once you leave the app.", align = TextAlign.Center)
     SectionLabel("Preview")
     Column(Modifier.panel(), Arrangement.spacedBy(12.dp)) {
         LivingScene(isOpen, Modifier.fillMaxWidth().height(170.dp))

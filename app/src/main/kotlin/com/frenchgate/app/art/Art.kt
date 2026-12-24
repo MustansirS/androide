@@ -1,6 +1,7 @@
 package com.frenchgate.app.art
 
 import android.graphics.Bitmap
+import android.graphics.BlendMode
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
@@ -63,6 +64,15 @@ class Outline {
     fun addPath(other: Outline) = path.addPath(other.path)
     fun closeSubpath() = path.close()
 
+    val bounds: Box
+        get() = RectF().also { path.computeBounds(it, true) }.let { Box(it.left.toDouble(), it.top.toDouble(), it.width().toDouble(), it.height().toDouble()) }
+
+    /** A copy somewhere else, mirrored if `across` is -1. */
+    fun moved(x: Double, y: Double, across: Double = 1.0) = changed { setScale(across.toFloat(), 1f); postTranslate(x.toFloat(), y.toFloat()) }
+    /** A copy turned by some degrees round a point. */
+    fun turned(by: Double, around: Point) = changed { setRotate(by.toFloat(), around.x.toFloat(), around.y.toFloat()) }
+    private fun changed(change: Matrix.() -> Unit) = Outline().also { path.transform(Matrix().apply(change), it.path) }
+
     fun union(other: Outline) = Outline().also { it.path.op(path, other.path, android.graphics.Path.Op.UNION) }
 
     /** The outline of a line drawn along this one. Worked out at a larger size, which keeps curves smooth. */
@@ -96,8 +106,9 @@ private fun Paint.style(style: StrokeStyle, scale: Float = 1f) {
 
 sealed interface Ink
 class Flat(val color: Color) : Ink
-class LinearInk(val colors: List<Color>, val startPoint: Point, val endPoint: Point) : Ink
-class RadialInk(val colors: List<Color>, val center: Point, val endRadius: Double) : Ink
+/** `stops` 0 to 1 says where each colour is; without them they are spread evenly. */
+class LinearInk(val colors: List<Color>, val startPoint: Point, val endPoint: Point, val stops: List<Double>? = null) : Ink
+class RadialInk(val colors: List<Color>, val center: Point, val endRadius: Double, val stops: List<Double>? = null) : Ink
 
 fun rgb(red: Double, green: Double, blue: Double) = Color(red.toFloat(), green.toFloat(), blue.toFloat())
 fun Color.opacity(amount: Double) = copy(alpha = (alpha * amount.coerceIn(0.0, 1.0)).toFloat())
@@ -106,10 +117,12 @@ fun Color.opacity(amount: Double) = copy(alpha = (alpha * amount.coerceIn(0.0, 1
 class Art private constructor(
     private val canvas: Canvas, private val picture: (String) -> Bitmap?, private val paint: Paint,
     private val matrix: Matrix, private var clips: List<android.graphics.Path>, var opacity: Double, private var blur: Double, private var saturation: Double,
+    /** Darkens what is below instead of covering it. */
+    var multiplies: Boolean = false,
 ) {
     constructor(canvas: Canvas, picture: (String) -> Bitmap?) : this(canvas, picture, Paint(), Matrix(), emptyList(), 1.0, 0.0, 1.0)
 
-    fun copy() = Art(canvas, picture, paint, Matrix(matrix), clips, opacity, blur, saturation)
+    fun copy() = Art(canvas, picture, paint, Matrix(matrix), clips, opacity, blur, saturation, multiplies)
 
     fun translateBy(x: Double, y: Double) { matrix.preTranslate(x.toFloat(), y.toFloat()) }
     fun scaleBy(x: Double, y: Double) { matrix.preScale(x.toFloat(), y.toFloat()) }
@@ -157,14 +170,15 @@ class Art private constructor(
             is LinearInk -> {
                 paint.alpha = (255 * opacity.coerceIn(0.0, 1.0)).toInt()
                 paint.shader = LinearGradient(ink.startPoint.x.toFloat(), ink.startPoint.y.toFloat(), ink.endPoint.x.toFloat(), ink.endPoint.y.toFloat(),
-                    ink.colors.map { it.toArgb() }.toIntArray(), null, Shader.TileMode.CLAMP)
+                    ink.colors.map { it.toArgb() }.toIntArray(), ink.stops?.map { it.toFloat() }?.toFloatArray(), Shader.TileMode.CLAMP)
             }
             is RadialInk -> {
                 paint.alpha = (255 * opacity.coerceIn(0.0, 1.0)).toInt()
                 paint.shader = RadialGradient(ink.center.x.toFloat(), ink.center.y.toFloat(), ink.endRadius.coerceAtLeast(0.01).toFloat(),
-                    ink.colors.map { it.toArgb() }.toIntArray(), null, Shader.TileMode.CLAMP)
+                    ink.colors.map { it.toArgb() }.toIntArray(), ink.stops?.map { it.toFloat() }?.toFloatArray(), Shader.TileMode.CLAMP)
             }
         }
+        if (multiplies) paint.blendMode = BlendMode.MULTIPLY
         // Android counts the radius of a blur differently.
         if (blur > 0) paint.maskFilter = BlurMaskFilter(((blur - 0.5) / 0.57735).coerceAtLeast(0.1).toFloat(), BlurMaskFilter.Blur.NORMAL)
         canvas.save()

@@ -6,9 +6,9 @@ Everything works offline and stays on the phone. The app has no internet permiss
 
 It is the twin of the iPhone app, [pomme](https://github.com/MustansirS/pomme), with the same exercises and the same rules.
 
-| Medieval | Cyberpunk | Parchment | Greek Myths |
-|:-:|:-:|:-:|:-:|
-| <img src="docs/medieval.jpg" width="200" alt="The Medieval theme"> | <img src="docs/cyberpunk.jpg" width="200" alt="The Cyberpunk theme"> | <img src="docs/parchment.jpg" width="200" alt="The Parchment theme"> | <img src="docs/greek-myths.jpg" width="200" alt="The Greek Myths theme"> |
+| Medieval | Cyberpunk | Parchment | Greek Myths | Eclipse |
+|:-:|:-:|:-:|:-:|:-:|
+| <img src="docs/medieval.jpg" width="160" alt="The Medieval theme"> | <img src="docs/cyberpunk.jpg" width="160" alt="The Cyberpunk theme"> | <img src="docs/parchment.jpg" width="160" alt="The Parchment theme"> | <img src="docs/greek-myths.jpg" width="160" alt="The Greek Myths theme"> | <img src="docs/eclipse.jpg" width="160" alt="The Eclipse theme"> |
 
 **Contents:** [What it does](#what-it-does) · [Install it](#install-it) · [Set up blocking](#set-up-blocking) · [Get a French voice](#get-a-french-voice) · [How it decides what to ask](#how-it-decides-what-to-ask) · [How answers are checked](#how-answers-are-checked) · [Compared with the iPhone](#compared-with-the-iphone) · [Privacy](#privacy) · [Build it](#build-it) · [Project layout](#project-layout) · [Change things](#change-things) · [Tests](#tests) · [Limits](#limits) · [Credits and licences](#credits-and-licences)
 
@@ -46,7 +46,7 @@ Each section comes with ready-made sessions, and you can change, delete or add y
 - **Conjugation tables** appear after a verb answer, so you see the form among the others.
 - **French read aloud**, once the phone has [a French voice](#get-a-french-voice). Nothing is read by itself on silent or vibrate.
 - **A widget** shows a new word every ten minutes. Tap it for the next one, or tap its tick if you know the word.
-- **Four themes**, each with its own scene, characters, lettering and app icon: Medieval, Cyberpunk, Parchment and Greek Myths.
+- **Five themes**, each with its own scene, characters, lettering and app icon: Medieval, Cyberpunk, Parchment, Greek Myths and Eclipse.
 
 | A right answer | Whole sentences | Every tense | Sort words |
 |:-:|:-:|:-:|:-:|
@@ -205,6 +205,6 @@ The app has been tested in emulators with Android 10 and Android 17, with stand-
 ## Credits and licences
 
 - Most sentences come from [Tatoeba](https://tatoeba.org), written and translated by its volunteers, under [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Some were given extra accepted answers.
-- The fonts are Libre Bodoni, Barlow Condensed, Cormorant Garamond and Marcellus, under the SIL Open Font License. The licences are in `app/src/main/assets/licences`.
+- The fonts are Libre Bodoni, Barlow Condensed, Cormorant Garamond, Marcellus and Jost, under the SIL Open Font License. The licences are in `app/src/main/assets/licences`.
 - The pictures in Greek Myths were bought from the Etsy seller terrafique. **Keep this repository private** until that licence has been checked for sharing. The original files are not in it.
 - The other drawings are drawn in code, and the remaining content was written for this app. Levels follow common CEFR practice but are a judgement.

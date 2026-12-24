@@ -92,7 +92,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) app.model.wentToBackground()
+        if (isChangingConfigurations) return
+        app.model.wentToBackground()
+        app.matchIconToTheme()
     }
 
     companion object {
