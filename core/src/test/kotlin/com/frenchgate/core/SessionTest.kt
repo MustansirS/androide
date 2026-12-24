@@ -215,8 +215,47 @@ class EnglishAnswerTest {
         assertTrue("I'll be on vacation in a month." in all("In a month, I'll be on vacation."))
         for (alone in listOf("I don't work every day.", "I remember last night.", "It's tomorrow.", "I slept better than I did last night.", "Tomorrow is Monday.",
             "He left yesterday because he was ill.", "What are you doing tonight?", "In the class, it was noisy, but fun.")) assertEquals(setOf(alone), all(alone))
-        assertEquals(setOf("We talked for thirty minutes."), all("We talked for thirty minutes.", "Nous avons parlé pendant trente minutes."))
+        assertEquals(setOf("We talked for thirty minutes.", "We've talked for thirty minutes."), all("We talked for thirty minutes.", "Nous avons parlé pendant trente minutes."))
         assertEquals(setOf("I sleep in the morning.", "In the morning, I sleep."), all("I sleep in the morning.", "Je dors le matin."))
+    }
+
+    @Test fun pairs() {
+        // French, English, and what else is right.
+        for ((french, english, others) in listOf(
+            Triple("J'ai fini.", "I finished.", setOf("I've finished.")),
+            Triple("Il est parti.", "He has left.", setOf("He left.", "He's left.")),
+            Triple("Elle a perdu ses clés.", "She's lost her keys.", setOf("She lost her keys.", "She has lost her keys.")),
+            Triple("Je n'ai pas vu ton chien.", "I didn't see your dog.", setOf("I haven't seen your dog.")),
+            Triple("As-tu vu mon chien ?", "Did you see my dog?", setOf("Have you seen my dog?")),
+            Triple("Il vient d'arriver.", "He just arrived.", setOf("He has just arrived.", "He's just arrived.")),
+            Triple("Qu'as-tu fait ?", "What did you do?", setOf("What have you done?")),
+            Triple("Je mange une pomme.", "I'm eating an apple.", setOf("I eat an apple.")),
+            Triple("Elle ne travaille pas.", "She doesn't work.", setOf("She's not working.")),
+            Triple("Que mange-t-il ?", "What is he eating?", setOf("What does he eat?")),
+            Triple("Les enfants jouent dehors.", "The children play outside.", setOf("The children are playing outside.")),
+            Triple("Tu dois partir.", "You must leave.", setOf("You have to leave.")),
+            Triple("Elle doit partir.", "She's got to leave.", setOf("She must leave.", "She has to leave.", "She has got to leave.")),
+            Triple("Est-ce que je dois attendre ?", "Do I have to wait?", setOf("Must I wait?")),
+        )) assertEquals(others + english, all(english, french), french)
+        for ((french, english) in listOf(
+            "Je finissais." to "I finished.",
+            "J'ai fini en 2020." to "I finished in 2020.",
+            "Je savais." to "I knew.",
+            "Il est cassé." to "It's broken.",
+            "Je mange maintenant." to "I'm eating now.",
+            "Je mange tous les jours." to "I eat every day.",
+            "Demain je mangerai ici." to "I'm eating here.",
+            "J'ai lu un livre." to "I like books.",
+            "Que fait ton père ?" to "What does your father do?",
+            "Attends ici." to "You wait here.",
+            "Tu ne dois pas partir." to "You must not leave.",
+            "Il a dû partir." to "He must have left.",
+        )) assertEquals(setOf(english), all(english, french), french)
+    }
+
+    @Test fun shortFormsAreListedOnce() {
+        val exercise = Entry("sentence/x", Section.SENTENCES, "", Level.A1, Entry.Content.Translation(listOf("Qui a gagné ?"), listOf("Who won?"), true)).exercise(false)
+        assertEquals(listOf("Who has won?"), exercise.alternatives("Who won?").map { it.text })
     }
 
     @Test fun poetryInMyFreeTime() {
