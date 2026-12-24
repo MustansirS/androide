@@ -209,7 +209,7 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
                 Feedback(now, speaker)
                 if (now.verdict.isCorrect) StarBurst(now.host, Modifier.size(190.dp, 130.dp).align(Alignment.CenterStart).offset((-65).dp))
             }
-            model.returnedWord?.let { ReturnedWord(model, it) }
+            model.changedWord?.let { ChangedWord(model, it) }
             if (now.alternatives.isNotEmpty()) AlternativesPanel(now.alternatives, now.exercise.isSentence)
             if (now.showsWholeTense) TensePanel(now.tables.filter { it.isAsked || it.tense == Tense.PRESENT }.sortedByDescending { it.isAsked })
             HostView(now.host, Modifier.size(130.dp), if (now.verdict.isCorrect) Mood.HAPPY else Mood.SAD)
@@ -312,12 +312,15 @@ private fun Feedback(answered: Answered, speaker: Speaker) {
     }
 }
 
-/** Tells that a missed word is no longer marked as known, and lets the user undo that. */
+/** Tells that a word is now among the known ones, or no longer, and lets the user undo that. */
 @Composable
-private fun ReturnedWord(model: AppModel, id: String) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    val isKnown = model.marks[id]?.isKnown == true
-    Caption(if (isKnown) "It stays marked as known." else "You had marked this word as known. It's back in your practice now.", Modifier.testTag("returned"), align = TextAlign.Center)
-    if (!isKnown) KeepKnownButton(model, id)
+private fun ChangedWord(model: AppModel, change: AppModel.WordChange) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val isKnown = model.marks[change.id]?.isKnown == true
+    val text = if (change.becameKnown) if (isKnown) "Added to the words you know." else "It stays in your practice."
+    else if (isKnown) "It stays marked as known." else "This was one of the words you know. It's back in your practice now."
+    Caption(text, Modifier.testTag("changed-word"), align = TextAlign.Center)
+    if (isKnown != change.becameKnown) return@Column
+    if (isKnown) TextButton("Keep practising", Modifier.testTag("keep-practising")) { model.removeMark(change.id) } else KeepKnownButton(model, change.id)
 }
 
 @Composable

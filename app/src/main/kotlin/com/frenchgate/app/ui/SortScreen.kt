@@ -188,7 +188,7 @@ fun KnownWordsScreen(model: AppModel, back: () -> Unit) {
     // Empty means every kind.
     var kinds by rememberSaveable { mutableStateOf(emptySet<WordKind>()) }
     val words = if (kinds.isEmpty()) all else all.filter { it.wordKind in kinds }
-    ListPage("Words you know", if (all.isEmpty()) "Words you mark as known are listed here."
+    ListPage("Words you know", if (all.isEmpty()) "Words you mark as known or get right first time are listed here."
         else "These stay out of the widget and your sessions. Now and then one comes back as a check, and if you miss it, it returns to normal practice. Verbs you know are still conjugated.",
         words, { it.id }, back, if (all.isEmpty()) null else { { TestPanel(model, all, words.size, kinds) { kinds = it } } }) { word ->
         val french = word.answers(Language.FRENCH)[0]

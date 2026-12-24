@@ -122,7 +122,7 @@ private fun ProgressPanel(progress: LearningProgress) {
             1 -> "1 is ready to review and will come up first."
             else -> "${progress.due} are ready to review and will come up first."
         }
-        Caption("$ready Something is learned once you get it right three times, spread over at least four days.")
+        Caption("$ready Something is learned once you get it right three times, spread over at least four days. A single word is learned as soon as you get it right first time.")
     }
 }
 

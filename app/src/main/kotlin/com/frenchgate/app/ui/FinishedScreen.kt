@@ -75,15 +75,20 @@ fun FinishedScreen(model: AppModel, speaker: Speaker, summary: AppModel.Summary)
             Text("right first time", style = Theme.body, color = Theme.muted)
             summary.unlockedMinutes?.let { Label("Unlocked for $it minutes", Icons.unlocked, Theme.good, Theme.body.copy(fontWeight = FontWeight.Bold), Modifier.padding(top = 8.dp)) }
         }
-        val later = "What you got right comes back after a day, then less and less often."
+        val known = summary.rightIDs.count { model.marks[it]?.isKnown == true }
+        val next = buildList {
+            when (summary.missed.size) {
+                0 -> Unit
+                1 -> add("The one you missed is ready again in ten minutes.")
+                else -> add("The ${summary.missed.size} you missed are ready again in ten minutes.")
+            }
+            if (known > 0) add("${if (known == 1) "1 word you got right is" else "$known words you got right are"} now among the words you know.")
+            if (summary.rightIDs.size > known || isEmpty()) add("${if (known > 0) "Anything else" else "What"} you got right comes back after a day, then less and less often.")
+        }
         Caption(if (summary.testedKnownWords) when (summary.missed.size) {
             0 -> "You still know all of these."
             else -> "${if (summary.missed.size == 1) "The one" else "The ${summary.missed.size}"} you missed will come up in your normal practice again. If it was only a slip, keep the word as known."
-        } else when (summary.missed.size) {
-            0 -> later
-            1 -> "The one you missed is ready again in ten minutes. $later"
-            else -> "The ${summary.missed.size} you missed are ready again in ten minutes. $later"
-        }, Modifier.padding(horizontal = 8.dp).testTag("what-happens-next"), align = TextAlign.Center)
+        } else next.joinToString(" "), Modifier.padding(horizontal = 8.dp).testTag("what-happens-next"), align = TextAlign.Center)
         if (summary.missed.isNotEmpty()) SectionLabel(if (summary.testedKnownWords) "Words you missed" else "To review")
         for (exercise in summary.missed) Row(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {

@@ -79,10 +79,13 @@ object WordSorter {
     private const val MOST = 6
     private const val FEW = 2
 
-    /** The level to show now: the user's own, then harder while they know most words, and back down if they know few. */
+    /**
+     * The level to show now: the user's own, then harder while they know most words, and back down if they know few.
+     * Words known from practice don't count: the ones missed there leave no mark, so it would only ever go up.
+     */
     fun level(start: Level, marks: Map<String, WordMark>): Level {
         class Answer(val level: Level, val id: String, val mark: WordMark)
-        val answers = marks.mapNotNull { (id, mark) -> Catalog.wordToKnow(id)?.level?.let { Answer(it, id, mark) } }
+        val answers = marks.filterValues { !it.fromPractice }.mapNotNull { (id, mark) -> Catalog.wordToKnow(id)?.level?.let { Answer(it, id, mark) } }
             .sortedWith(compareBy({ it.mark.date }, { it.id }))
         val top = Catalog.levels.last()
         var level = minOf(start, top)

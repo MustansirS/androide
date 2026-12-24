@@ -119,11 +119,21 @@ class WordTest {
     @Test fun checkKeepsOrRemovesTheMark() {
         val mark = WordMark(true, NOW)
         val later = NOW + 15 * DAY
-        assertNull(WordMark.updated(mark, false, later))
-        assertEquals(WordMark(true, NOW, later + 60 * DAY), WordMark.updated(mark, true, later))
+        assertNull(WordMark.updated(mark, true, false, later))
+        assertEquals(WordMark(true, NOW, later + 60 * DAY), WordMark.updated(mark, true, true, later))
         val unknown = WordMark(false, NOW)
-        assertEquals(unknown, WordMark.updated(unknown, false, later))
-        assertNull(WordMark.updated(null, false, later))
+        assertEquals(unknown, WordMark.updated(unknown, true, false, later))
+        assertNull(WordMark.updated(null, true, false, later))
+    }
+
+    @Test fun rightFirstTimeMakesAWordKnown() {
+        val learned = WordMark.updated(null, true, true, NOW)!!
+        assertEquals(WordMark(true, NOW, NOW + 14 * DAY, fromPractice = true), learned)
+        assertEquals(learned, WordMark.updated(WordMark(false, NOW - MINUTE), true, true, NOW))
+        assertNull(WordMark.updated(null, false, true, NOW), "sentences, genders and conjugations are only practised")
+        assertNull(WordMark.updated(learned, true, false, NOW + MINUTE))
+        // Practice must not make the word sort harder.
+        assertEquals(Level.A2, WordSorter.level(Level.A2, ids(Level.A2).take(20).associateWith { learned }))
     }
 
     @Test fun kindsOfWord() {
@@ -144,7 +154,7 @@ class WordTest {
         assertEquals(20, chosen.size)
         assertTrue(chosen.all { marks[it.id]!!.isKnown && it.wordKind in kinds })
         // Those just asked wait until all the others have had a turn.
-        marks = marks + chosen.associate { it.id to WordMark.updated(marks[it.id], true, NOW + DAY)!! }
+        marks = marks + chosen.associate { it.id to WordMark.updated(marks[it.id], true, true, NOW + DAY)!! }
         assertTrue(KnownWordTest.entries(type, marks, Random).none { it in chosen })
         val few = mapOf(words[0].id to WordMark(true, NOW), words[1].id to WordMark(false, NOW))
         assertEquals(listOf(words[0]), KnownWordTest.entries(KnownWordTest.type(emptySet(), 50, SessionType.Direction.MIXED), few, Random))

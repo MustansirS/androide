@@ -45,13 +45,13 @@ class Storage(context: Context, name: String = "FrenchGate") {
 }
 
 /** The database. If it can't be opened the app stops, which is safer than starting empty over saved progress. */
-class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.path, null, 1, { throw IllegalStateException("The saved progress is damaged") }) {
+class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.path, null, 2, { throw IllegalStateException("The saved progress is damaged") }) {
     override fun onCreate(db: SQLiteDatabase) {
         for (table in listOf(
             "review (id TEXT PRIMARY KEY, step INTEGER NOT NULL, due INTEGER NOT NULL, last_seen INTEGER NOT NULL)",
             // First attempts at exercises. Skill scores are worked out from these.
             "answer (row INTEGER PRIMARY KEY, exercise TEXT NOT NULL, date INTEGER NOT NULL, correct INTEGER NOT NULL)",
-            "mark (id TEXT PRIMARY KEY, known INTEGER NOT NULL, date INTEGER NOT NULL, check_due INTEGER NOT NULL)",
+            "mark (id TEXT PRIMARY KEY, known INTEGER NOT NULL, date INTEGER NOT NULL, check_due INTEGER NOT NULL, from_practice INTEGER NOT NULL DEFAULT 0)",
             "own_answer (row INTEGER PRIMARY KEY, exercise TEXT NOT NULL, language TEXT NOT NULL, question TEXT NOT NULL, text TEXT NOT NULL)",
             // Days on which at least one session was finished.
             "study_day (day TEXT PRIMARY KEY)",
@@ -61,7 +61,10 @@ class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.pa
         db.execSQL("CREATE INDEX answer_by_date ON answer (date)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Marks saved before version 2 were all made by the user, as the default says.
+        if (oldVersion < 2) db.execSQL("ALTER TABLE mark ADD COLUMN from_practice INTEGER NOT NULL DEFAULT 0")
+    }
 
     /** Saves everything `work` does, or none of it if something fails. */
     fun <T> change(work: Progress.() -> T): T {
@@ -105,11 +108,11 @@ class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.pa
     }
 
     fun marks(): Map<String, WordMark> =
-        read("SELECT id, known, date, check_due FROM mark") { getString(0) to WordMark(getInt(1) != 0, getLong(2), getLong(3)) }.toMap()
+        read("SELECT id, known, date, check_due, from_practice FROM mark") { getString(0) to WordMark(getInt(1) != 0, getLong(2), getLong(3), getInt(4) != 0) }.toMap()
 
     fun save(id: String, mark: WordMark?) {
         if (mark == null) writableDatabase.delete("mark", "id = ?", arrayOf(id))
-        else put("mark", "id" to id, "known" to mark.isKnown, "date" to mark.date, "check_due" to mark.checkDue)
+        else put("mark", "id" to id, "known" to mark.isKnown, "date" to mark.date, "check_due" to mark.checkDue, "from_practice" to mark.fromPractice)
     }
 
     /** Newest first. */
