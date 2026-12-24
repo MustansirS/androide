@@ -46,6 +46,7 @@ import com.frenchgate.app.AppModel
 import com.frenchgate.app.Speaker
 import com.frenchgate.app.art.Theme
 import com.frenchgate.core.Entry
+import com.frenchgate.core.Examples
 import com.frenchgate.core.KnownWordTest
 import com.frenchgate.core.Language
 import com.frenchgate.core.SessionType
@@ -120,15 +121,27 @@ fun SortScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, back: 
                 Text("You've sorted every word there is.", style = Theme.body, color = Theme.muted)
             }
         }
+        history.lastOrNull()?.let { LastWord(it.first) }
         val known = history.count { it.second }
         // The card stays where it is when this gets shorter.
         Text(if (history.isEmpty()) "Swipe right if you know it, left if you don't. Stop whenever you like." else "This time: $known known, ${history.size - known} to learn",
-            Modifier.testTag("tally"), style = Theme.caption, color = Theme.muted, textAlign = TextAlign.Center, minLines = 2)
+            Modifier.testTag("tally"), style = Theme.caption, color = Theme.muted, textAlign = TextAlign.Center, minLines = if (history.isEmpty()) 2 else 1)
         if (word != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GateButton("I don't", Modifier.weight(1f), isOutlined = true) { sort(false) }
             GateButton("I know it", Modifier.weight(1f)) { sort(true) }
         }
         LinkRow("Words you know", if (model.knownWords.isEmpty()) "None marked yet" else "${model.knownWords.size} marked as known. Test yourself", Modifier.testTag("known-words")) { open(Screen.KnownWords) }
+    }
+}
+
+/** The word just sorted, in a sentence. The shorter one, to leave room for the card. */
+@Composable
+private fun LastWord(word: Entry) {
+    val example = Examples.of(word.id).minByOrNull { it.french.length } ?: return
+    // Much the same height for every word, so that the card stays where it is.
+    Column(Modifier.fillMaxWidth().panel().heightIn(min = 72.dp), Arrangement.spacedBy(6.dp)) {
+        Caption("${word.answers(Language.FRENCH)[0]} = ${word.meaning}", Modifier.testTag("last-word"))
+        ExampleText(example)
     }
 }
 
@@ -192,7 +205,7 @@ fun KnownWordsScreen(model: AppModel, back: () -> Unit) {
         else "These stay out of the widget and your sessions. Now and then one comes back as a check, and if you miss it, it returns to normal practice. Verbs you know are still conjugated.",
         words, { it.id }, back, if (all.isEmpty()) null else { { TestPanel(model, all, words.size, kinds) { kinds = it } } }) { word ->
         val french = word.answers(Language.FRENCH)[0]
-        ListRow(french, word.meaning, "Undo") { model.removeMark(word.id) }
+        ListRow(french, word.meaning, "Undo", Examples.of(word.id).firstOrNull()) { model.removeMark(word.id) }
     }
 }
 

@@ -144,6 +144,7 @@ class AppTest {
         picture("missed")
         text("Continue").performClick()
         answer()
+        assertEquals("the word in two sentences", 2, rule.onAllNodesWithTag("example").fetchSemanticsNodes().size)
         // Right first time, so the word is known from now on, unless the user would rather practise it.
         tag("changed-word").assertTextContains("Added to the words you know.")
         picture("correct")
@@ -423,6 +424,9 @@ class AppTest {
         text("This time: 1 known, 0 to learn").assertExists()
         val second = word()
         assertNotEquals(first, second)
+        tag("last-word").assertTextContains("$first = ", substring = true)
+        tag("example").assertExists()
+        picture("sort-example")
         tag("sort-card").performTouchInput { swipeLeft() }
         text("This time: 1 known, 1 to learn").assertExists()
         rule.onNodeWithContentDescription("Undo").performClick()
