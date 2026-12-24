@@ -42,7 +42,7 @@ Each section comes with ready-made sessions, and you can change, delete or add y
 ### The rest
 
 - **Your skills** shows what is weak and what is strong, with a session made from your weak spots.
-- **Sort words** lets you swipe away words you already know. They come back only as an occasional check, or when you test yourself on them.
+- **Sort words** lets you swipe away words you already know. Words you get right on the first try in practice join them. They come back only as an occasional check, or when you test yourself on them.
 - **Conjugation tables** appear after a verb answer, so you see the form among the others.
 - **French read aloud**, once the phone has [a French voice](#get-a-french-voice). Nothing is read by itself on silent or vibrate.
 - **A widget** shows a new word every ten minutes. Tap it for the next one, or tap its tick if you know the word.
@@ -100,7 +100,7 @@ Any other speech app with a French voice should work too.
 ## How it decides what to ask
 
 - **New material** comes from your own level first.
-- **Reviews** come back after a day, then less and less often. Something counts as *learned* once you have got it right three times over at least four days.
+- **Reviews** come back after a day, then less and less often. Something counts as *learned* once you have got it right three times over at least four days, or for a single word, as soon as you get it right on the first try.
 - **Skills** such as "Imparfait" or "Nouns: Gender" get a score in which recent answers count more. They are shared: missing the imparfait in Verbs also brings up sentences that use it.
 - **Lean towards**, in the session editor, sets the mix: balanced, weak spots, new material or reviews.
 - Only the **first try** counts. Unless you turn it off, a missed exercise returns later in the same session until it is right.

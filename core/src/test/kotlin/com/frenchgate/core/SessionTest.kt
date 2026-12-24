@@ -57,6 +57,7 @@ class SelectionTest {
         val missed = ReviewRecord.updated(null, false, NOW)
         var known = ReviewRecord.updated(null, true, NOW)
         assertEquals(LearningProgress(toRetry = 1, onTheWay = 1, learned = 0, due = 0), LearningProgress(listOf(missed, known), NOW + MINUTE))
+        assertEquals(LearningProgress(toRetry = 1, onTheWay = 1, learned = 3, due = 0), LearningProgress(listOf(missed, known), NOW + MINUTE).plusKnown(3))
         assertEquals(1, LearningProgress(listOf(missed, known), NOW + 11 * MINUTE).due, "the miss is ready after ten minutes")
         known = ReviewRecord.updated(known, true, NOW + DAY)
         assertFalse(known.isLearned)

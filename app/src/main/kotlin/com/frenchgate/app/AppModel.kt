@@ -44,8 +44,12 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
     /**
      * @property unlockedMinutes `null` when the session was practice only.
      * @property testedKnownWords whether this was a test of words marked as known.
+     * @property rightIDs what was right on the first try.
      */
-    data class Summary(val correct: Int, val total: Int, val missed: List<Exercise>, val section: Section, val unlockedMinutes: Int?, val testedKnownWords: Boolean = false)
+    data class Summary(val correct: Int, val total: Int, val missed: List<Exercise>, val section: Section, val unlockedMinutes: Int?, val testedKnownWords: Boolean = false, val rightIDs: Set<String> = emptySet())
+
+    /** A word that the last answer added to the known words, or took away from them. The user may undo either. */
+    data class WordChange(val id: String, val becameKnown: Boolean)
 
     private class Miss(val exercise: Exercise, val typed: String, val wasFirstTry: Boolean, val earlierRecord: ReviewRecord?, val answer: Long?)
 
@@ -68,8 +72,7 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         private set
     /** A word opened from a widget on the lock screen. */
     var openedWord by mutableStateOf<Entry?>(null)
-    /** The word just missed, if it was marked as known. The miss took that away, but the user may undo it. */
-    var returnedWord by mutableStateOf<String?>(null)
+    var changedWord by mutableStateOf<WordChange?>(null)
         private set
     /** Answers the user has added with "I was right", newest first. */
     var ownAnswers by mutableStateOf(saved.ownAnswers())
@@ -136,7 +139,8 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         unlock = storage.gate.currentUnlock()
         takeOverWidgetMarks()
         // Words marked as known are counted on their own.
-        progress = LearningProgress(records.filterKeys { marks[it]?.isKnown != true }.values, now)
+        val (known, practised) = records.entries.partition { marks[it.key]?.isKnown == true }
+        progress = LearningProgress(practised.map { it.value }, now).plusKnown(known.size)
         updateWidget()
         skills = SkillReport(saved.recentAnswers())
         streak = Streak.length(saved.studyDays(), now)
@@ -232,7 +236,7 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
     fun startSession(type: SessionType) {
         summary = null
         lastMiss = null
-        returnedWord = null
+        changedWord = null
         if (!canResume(type)) {
             val entries = if (type.testsKnownWords) KnownWordTest.entries(type, marks, Random)
                 else EntrySelector.select(type.wordCount, Catalog.entries(type, level), records, skills, type.focus, marks, clock(), Random)
@@ -267,12 +271,13 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         val isFirstTry = exercise.id !in current.answeredIDs
         val (next, verdict) = current.submit(answer, Catalog.words, ownAnswers(exercise), now) ?: return null
         val earlier = records[exercise.id]
-        returnedWord = null
+        changedWord = null
         var row: Long? = null
         if (isFirstTry) save {
             setRecord(exercise.id, ReviewRecord.updated(earlier, verdict.isCorrect, now))
-            val mark = WordMark.updated(marks[exercise.id], verdict.isCorrect, now)
-            if (mark == null && exercise.id in marks) returnedWord = exercise.id
+            val mark = WordMark.updated(marks[exercise.id], Catalog.wordToKnow(exercise.id) != null, verdict.isCorrect, now)
+            val isKnown = mark?.isKnown == true
+            if (isKnown != (marks[exercise.id]?.isKnown == true)) changedWord = WordChange(exercise.id, isKnown)
             setMark(exercise.id, mark)
             row = add(AnswerRecord(exercise.id, now, verdict.isCorrect))
         }
@@ -352,7 +357,8 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
             updateTimeUpNotice()
         }
         save { addStudyDay(Streak.dayKey(now)) }
-        summary = Summary(finished.firstTryCorrect, finished.total, finished.missed, finished.type.section, if (earnsTime) finished.type.unlockMinutes else null, finished.type.testsKnownWords)
+        summary = Summary(finished.firstTryCorrect, finished.total, finished.missed, finished.type.section, if (earnsTime) finished.type.unlockMinutes else null, finished.type.testsKnownWords,
+            finished.answeredIDs - finished.missed.map { it.id }.toSet())
         discardSession()
         refresh()
     }

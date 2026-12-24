@@ -5,7 +5,7 @@ Status: `[x]` built and tested in an emulator, `[ ]` not done.
 
 ## The same as on the iPhone
 - [x] All levels, sections, sessions, exercises, accepted answers and checking rules. The exercises and answers were compared with the iPhone's, about 278,000 lines: identical, apart from the order of nine participles
-- [x] Skills, reviews, streak, known words and their test, word sort, "I was right", verb groups, tense tables
+- [x] Skills, reviews, streak, known words and their test, words known from a right first try, word sort, "I was right", verb groups, tense tables
 - [x] The five themes with all characters, moving pictures, mascots and an app icon each
 - [x] French read aloud, on by default
 - [x] Common English pairs are both right when the French allows it: "I finished" and "I've finished", "I eat" and "I'm eating", "must" and "have to", "his" and "her"

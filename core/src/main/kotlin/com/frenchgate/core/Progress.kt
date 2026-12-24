@@ -167,6 +167,9 @@ data class LearningProgress(val toRetry: Int, val onTheWay: Int, val learned: In
         due = records.count { it.due <= now },
     )
 
+    /** With this many more that were practised and are now words the user knows. They count as learned and are never due. */
+    fun plusKnown(count: Int) = copy(learned = learned + count)
+
     val practised get() = toRetry + onTheWay + learned
 }
 
@@ -174,16 +177,24 @@ data class LearningProgress(val toRetry: Int, val onTheWay: Int, val learned: In
  * What the user says about a word, kept apart from what practice shows.
  * @property isKnown `false` means the user said they don't know it.
  * @property checkDue when a known word may come back as a check question.
+ * @property fromPractice whether a right answer in practice made the word known, rather than the user saying so.
  */
 @Serializable
-data class WordMark(val isKnown: Boolean, val date: Long, val checkDue: Long = date + FIRST_CHECK) {
+data class WordMark(val isKnown: Boolean, val date: Long, val checkDue: Long = date + FIRST_CHECK, val fromPractice: Boolean = false) {
     companion object {
         internal const val FIRST_CHECK = 14 * DAY
         internal const val LATER_CHECKS = 60 * DAY
 
-        /** The mark after the word was asked in a session. A miss removes a "known" mark. */
-        fun updated(old: WordMark?, correct: Boolean, now: Long): WordMark? =
-            if (old?.isKnown != true) old else if (correct) old.copy(checkDue = now + LATER_CHECKS) else null
+        /**
+         * The mark after an exercise was asked in a session. `correct` means right on the first try: that makes a word known.
+         * A miss removes a "known" mark.
+         * @param isWord whether the exercise asks for a single word. Nothing else can become known.
+         */
+        fun updated(old: WordMark?, isWord: Boolean, correct: Boolean, now: Long): WordMark? = when {
+            old?.isKnown != true -> if (isWord && correct) WordMark(true, now, fromPractice = true) else old
+            correct -> old.copy(checkDue = now + LATER_CHECKS)
+            else -> null
+        }
     }
 }
 

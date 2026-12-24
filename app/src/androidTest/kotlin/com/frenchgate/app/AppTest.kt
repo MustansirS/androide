@@ -1,6 +1,7 @@
 package com.frenchgate.app
 
 import android.content.Intent
+import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import android.widget.FrameLayout
 import android.widget.RemoteViews
@@ -42,6 +43,7 @@ import com.frenchgate.app.widget.WidgetArt
 import com.frenchgate.core.Level
 import com.frenchgate.core.Tense
 import com.frenchgate.core.WordDeck
+import com.frenchgate.core.WordMark
 import com.frenchgate.core.wordKind
 import java.io.File
 import java.util.UUID
@@ -142,7 +144,11 @@ class AppTest {
         picture("missed")
         text("Continue").performClick()
         answer()
+        // Right first time, so the word is known from now on, unless the user would rather practise it.
+        tag("changed-word").assertTextContains("Added to the words you know.")
         picture("correct")
+        tag("keep-practising").press()
+        tag("changed-word").assertTextContains("It stays in your practice.")
         text("Continue").performClick()
         text("Leave").performClick()
         tag("session-Quick 5").assertExists("back in the same section")
@@ -159,12 +165,13 @@ class AppTest {
         text("4 of 5").assertExists()
         text("Open Instagram").assertExists()
         text("Open YouTube").assertExists()
+        tag("what-happens-next").assertTextContains("3 words you got right are now among the words you know. Anything else", substring = true)
         picture("finished")
 
         launch()
         expectStatus("unlocked")
         // Progress shows from the first day: five practised, one of them missed.
-        assertEquals(listOf(5, 1, 4), model.progress.run { listOf(practised, toRetry, onTheWay) })
+        assertEquals(listOf(5, 1, 1, 3), model.progress.run { listOf(practised, toRetry, onTheWay, learned) })
         tag("progress").performScrollTo()
         picture("home-unlocked")
     }
@@ -440,6 +447,22 @@ class AppTest {
         tag("sort").assertTextContains("7 marked as known")
     }
 
+    @Test fun marksFromTheFirstVersionAreKept() {
+        val file = File(app.filesDir, "$run/old.db")
+        SQLiteDatabase.openOrCreateDatabase(file, null).use {
+            it.execSQL("CREATE TABLE mark (id TEXT PRIMARY KEY, known INTEGER NOT NULL, date INTEGER NOT NULL, check_due INTEGER NOT NULL)")
+            it.execSQL("INSERT INTO mark VALUES ('a', 1, 5, 6), ('b', 0, 7, 8)")
+            it.version = 1
+        }
+        Progress(app, file).use { saved ->
+            val old = mapOf("a" to WordMark(true, 5, 6), "b" to WordMark(false, 7, 8))
+            assertEquals(old, saved.marks())
+            val new = WordMark(true, 9, 10, fromPractice = true)
+            saved.save("c", new)
+            assertEquals(old + ("c" to new), saved.marks())
+        }
+    }
+
     @Test fun knownWordsTest() {
         launch()
         tag("sort").press()
@@ -459,7 +482,7 @@ class AppTest {
 
         // Two misses stay missed, and one is undone at once.
         answer(wrongly = true)
-        tag("returned").assertTextContains("back in your practice", substring = true)
+        tag("changed-word").assertTextContains("back in your practice", substring = true)
         picture("test-miss")
         tag("keep-known").press()
         text("It stays marked as known.").assertExists()
