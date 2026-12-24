@@ -65,6 +65,8 @@ import com.frenchgate.app.art.host
 import com.frenchgate.core.Alternative
 import com.frenchgate.core.AnswerDiff
 import com.frenchgate.core.Catalog
+import com.frenchgate.core.Example
+import com.frenchgate.core.Examples
 import com.frenchgate.core.Exercise
 import com.frenchgate.core.Section
 import com.frenchgate.core.Slang
@@ -211,6 +213,7 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
             }
             model.changedWord?.let { ChangedWord(model, it) }
             if (now.alternatives.isNotEmpty()) AlternativesPanel(now.alternatives, now.exercise.isSentence)
+            ExamplesPanel(Examples.of(now.exercise.id), speaker)
             if (now.showsWholeTense) TensePanel(now.tables.filter { it.isAsked || it.tense == Tense.PRESENT }.sortedByDescending { it.isAsked })
             HostView(now.host, Modifier.size(130.dp), if (now.verdict.isCorrect) Mood.HAPPY else Mood.SAD)
             if (now.tables.isNotEmpty()) EveryTensePanel(now.exercise.id.substringAfterLast('/'), now.tables)
@@ -340,6 +343,19 @@ private fun AlternativesPanel(alternatives: List<Alternative>, isSentence: Boole
             if (slang.isNotEmpty()) Tag("slang", Theme.accent, Modifier.padding(top = 2.dp)) else other.label?.let { Caption(it) }
         }
     }
+
+/** The word just asked, in sentences. */
+@Composable
+private fun ExamplesPanel(examples: List<Example>, speaker: Speaker) {
+    if (examples.isEmpty()) return
+    Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(10.dp)) {
+        Text("Examples", style = Theme.heading, color = Theme.muted)
+        for (example in examples) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ExampleText(example, Modifier.weight(1f))
+            SpeakerButton(speaker, example.french)
+        }
+    }
+}
 
 /** The whole tense that was asked for, and the présent to compare it with. */
 @Composable

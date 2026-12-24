@@ -53,6 +53,7 @@ import com.frenchgate.app.art.Mood
 import com.frenchgate.app.art.Theme
 import com.frenchgate.app.art.ThemeID
 import com.frenchgate.app.art.ThemePack
+import com.frenchgate.core.Example
 import com.frenchgate.core.Section
 import com.frenchgate.core.TatoebaContent
 
@@ -241,10 +242,13 @@ fun <T> ListPage(title: String, explanation: String, items: List<T>, key: (T) ->
 }
 
 @Composable
-fun ListRow(title: String, details: String, action: String, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().panel(), verticalAlignment = Alignment.CenterVertically) {
-    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
-        Text(title, style = Theme.heading, color = Theme.text)
-        Caption(details)
+fun ListRow(title: String, details: String, action: String, example: Example? = null, onClick: () -> Unit) = Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(4.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
+            Text(title, style = Theme.heading, color = Theme.text)
+            Caption(details)
+        }
+        TextButton(action, label = "$action $title", onClick = onClick)
     }
-    TextButton(action, label = "$action $title", onClick = onClick)
+    example?.let { ExampleText(it) }
 }

@@ -49,13 +49,17 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -65,6 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.ColorFilter
 import com.frenchgate.app.art.Look
 import com.frenchgate.app.art.Theme
+import com.frenchgate.core.Example
 import kotlin.math.max
 import kotlin.math.min
 
@@ -153,6 +158,17 @@ fun GateButton(text: String, modifier: Modifier = Modifier, isOutlined: Boolean 
         Text(text, style = Theme.heading, textAlign = TextAlign.Center,
             color = if (isFilled) Theme.onAction else if (isEnabled) Theme.action else Theme.muted)
     }
+}
+
+/** A sentence with the word picked out, and its translation. */
+@Composable
+fun ExampleText(example: Example, modifier: Modifier = Modifier) = Column(modifier.testTag("example").semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
+    Text(buildAnnotatedString {
+        append(example.before)
+        withStyle(SpanStyle(Theme.action)) { append(example.word) }
+        append(example.after)
+    }, style = Theme.body, color = Theme.text)
+    Caption(example.english)
 }
 
 /** One of several options side by side. */

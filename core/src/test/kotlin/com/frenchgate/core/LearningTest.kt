@@ -9,6 +9,29 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+class ExampleTest {
+    @Test fun everyWordHasTwoExamplesThatContainIt() {
+        val words = (Catalog.wordsToSort + Catalog.words).map { it.id }.toSet()
+        assertEquals(words, Examples.lines.keys)
+        val seen = mutableSetOf<String>()
+        for (id in words) {
+            val examples = Examples.of(id)
+            assertEquals(2, examples.size, id)
+            assertEquals(4, Examples.lines.getValue(id).count { it == '*' }, "one marked word in each sentence of $id")
+            for (example in examples) {
+                assertTrue(example.word.isNotEmpty() && example.english.isNotEmpty(), id)
+                assertTrue(seen.add(example.french), "used twice: ${example.french}")
+            }
+        }
+    }
+
+    @Test fun onlySingleWordsHaveExamples() {
+        assertEquals(Example("Où est le ", "savon", " ?", "Where's the soap?"), Examples.of("word/le savon")[0])
+        assertEquals(2, Examples.of("verb/avoir/meaning").size)
+        assertEquals(emptyList(), Examples.of("verb/avoir/present/je") + Examples.of("sentence/t607731"))
+    }
+}
+
 class SkillTest {
     private fun report(vararg results: Pair<String, List<Boolean>>): SkillReport {
         var time = NOW - 100 * SECOND

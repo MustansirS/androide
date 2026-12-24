@@ -43,6 +43,7 @@ Each section comes with ready-made sessions, and you can change, delete or add y
 
 - **Your skills** shows what is weak and what is strong, with a session made from your weak spots.
 - **Sort words** lets you swipe away words you already know. Words you get right on the first try in practice join them. They come back only as an occasional check, or when you test yourself on them.
+- **Example sentences** with translations show every word in use, after you answer, after you sort it, and in the list of words you know.
 - **Conjugation tables** appear after a verb answer, so you see the form among the others.
 - **French read aloud**, once the phone has [a French voice](#get-a-french-voice). Nothing is read by itself on silent or vibrate.
 - **A widget** shows a new word every ten minutes. Tap it for the next one, or tap its tick if you know the word.
