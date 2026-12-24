@@ -8,12 +8,14 @@ sealed interface Mascot {
     class Dragon(val palette: DragonArt.Palette) : Mascot
     class ChatBot(val palette: ChatBotArt.Palette) : Mascot
     data object Pegasus : Mascot
+    class Ray(val palette: RayArt.Palette) : Mascot
 
-    /** `wake` 0 is asleep, 1 sits up. `show` 0 to 1 is its party trick: fire, or a hologram. */
+    /** `wake` 0 is asleep, 1 sits up. `show` 0 to 1 is its party trick: fire, a hologram or rings of light. */
     fun drawSitting(context: Art, wake: Double, show: Double = 0.0, breath: Double = 0.0) = when (this) {
         is Dragon -> DragonArt.drawSitting(context, palette, wake = wake, flame = show, breath = breath)
         is ChatBot -> ChatBotArt.drawSitting(context, palette, wake = wake, hologram = show, breath = breath)
         Pegasus -> PegasusArt.drawSitting(context, wake = wake, sparkle = show, breath = breath)
+        is Ray -> RayArt.drawSitting(context, palette, wake = wake, pulse = show, breath = breath)
     }
 
     /** Facing right. `beat` runs from -1 to 1 and back as it moves. */
@@ -21,6 +23,7 @@ sealed interface Mascot {
         is Dragon -> DragonArt.drawFlying(context, palette, flap = beat)
         is ChatBot -> ChatBotArt.drawFlying(context, palette, beat = beat)
         Pegasus -> PegasusArt.drawFlying(context, beat = beat)
+        is Ray -> RayArt.drawFlying(context, palette, beat = beat)
     }
 
     /** Where each "z" goes while it sleeps, and how big. */
@@ -29,6 +32,7 @@ sealed interface Mascot {
             is Dragon -> listOf(t(24.0, 60.0, 17.0), t(35.0, 45.0, 21.0), t(49.0, 28.0, 26.0))
             is ChatBot -> listOf(t(64.0, 50.0, 17.0), t(74.0, 35.0, 21.0), t(87.0, 18.0, 26.0))
             Pegasus -> listOf(t(80.0, 40.0, 15.0), t(87.0, 25.0, 19.0), t(92.0, 8.0, 23.0))
+            is Ray -> listOf(t(57.0, 33.0, 13.0), t(64.0, 24.0, 15.0), t(71.0, 16.0, 17.0))
         }
 }
 

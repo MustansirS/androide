@@ -16,10 +16,9 @@ object Living {
     /** A host that breathes, blinks and reacts, standing at the bottom of its space. `lift` 0 to 1 is how far its arms are up. */
     fun drawHost(host: CastMember, context: Art, size: Extent, time: Double, mood: Mood, lift: Double) {
         val figure = inSquare(context, size)
-        // Cheering hops, the ghost floats, and everyone else just breathes.
-        val hop = if (mood == Mood.HAPPY && host != CastMember.MASCOT) -5 * abs(sin(time * 5)) else 0.0
-        val floats = host == CastMember.GHOST || host == CastMember.DRONE || host == CastMember.HERMES
-        figure.translateBy(0.0, hop + if (floats) 2.5 * sin(time * 1.8) - 2 else 0.0)
+        // Cheering hops, the ghost and a few others float, and everyone else just breathes.
+        val hop = if (mood == Mood.HAPPY && host != CastMember.MASCOT && !host.isAlien) -5 * abs(sin(time * 5)) else 0.0
+        figure.translateBy(0.0, hop + if (host.floats) 2.5 * sin(time * 1.8) - 2 else 0.0)
         CharacterArt.draw(host, figure, mood, lift = lift * (0.85 + 0.15 * sin(time * 10)), sway = sin(time * 1.6), blink = blinks(time))
     }
 
@@ -38,7 +37,7 @@ object Living {
         }
     }
 
-    /** On top of the home scene: twinkling stars, the mascot, or some bats, drones or gulls, passing now and then, and a guard while the gate is down. */
+    /** On top of the home scene: twinkling stars, the mascot, or some bats, drones, gulls or small rays, passing now and then, and a guard while the gate is down. */
     fun drawScene(context: Art, size: Extent, time: Double, openness: Double) {
         if (Theme.look.isDark) twinkle(context, size, time)
         fly(context, size, time)
@@ -99,6 +98,12 @@ object Living {
                     drone.scaleBy(0.032 * r, 0.032 * r)
                     CharacterArt.draw(CastMember.DRONE, drone, sway = sin(time * 9 + i))
                 }
+                Scene.Monolith -> {
+                    val ray = context.copy()
+                    ray.translateBy(x - 1.8 * r, y - 1.8 * r)
+                    ray.scaleBy(0.036 * r, 0.036 * r)
+                    Theme.look.mascot.drawFlying(ray, beat = sin(time * 3 + i))
+                }
                 is Scene.Castle -> context.fill(bat(Box(x - r, y - r, 2 * r, 2 * r), flap = sin(time * 13 + i)), Theme.ink)
             }
         }
@@ -143,7 +148,7 @@ object Living {
     }
 
     /** Four points, like the stars in an old map's margin. */
-    private fun star(r: Box) = outline { p ->
+    internal fun star(r: Box) = outline { p ->
         p.move(Point(r.midX, r.minY))
         for (tip in listOf(Point(r.maxX, r.midY), Point(r.midX, r.maxY), Point(r.minX, r.midY), Point(r.midX, r.minY))) {
             p.addQuadCurve(tip, Point(r.midX, r.midY))
@@ -178,6 +183,7 @@ object CornerArt {
             Look.Frame.VINES -> vines
             Look.Frame.CIRCUITS -> circuits
             Look.Frame.MEANDER -> meander
+            Look.Frame.ORBITS -> orbits
         }
         for (right in listOf(false, true)) for (bottom in listOf(false, true)) {
             val c = context.copy()
@@ -231,6 +237,19 @@ object CornerArt {
                 for (end in listOf(at(78.0, 21.0), at(56.0, 24.0))) p.addEllipse(Box(end.x - 3.4, end.y - 3.4, 6.8, 6.8))
             }
             p.addLines(listOf(Point(4.0, 16.0), Point(16.0, 4.0)))
+        }
+    }
+
+    /** The orbits of three planets, each open where its planet is. */
+    private val orbits by lazy {
+        outline { p ->
+            for ((r, planet, size) in listOf(t(30.0, 62.0, 2.6), t(52.0, 24.0, 4.0), t(80.0, 48.0, 3.0))) {
+                val gap = (size + 3) / r * 180 / PI
+                for ((from, to) in listOf(t(4.0, planet - gap), t(planet + gap, 86.0))) {
+                    p.path.addArc(Box(4 - r, 4 - r, 2 * r, 2 * r).rect(), from.toFloat(), (to - from).toFloat())
+                }
+                p.addEllipse(Box(4 + r * cos(planet * PI / 180) - size, 4 + r * sin(planet * PI / 180) - size, 2 * size, 2 * size))
+            }
         }
     }
 

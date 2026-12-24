@@ -18,8 +18,17 @@ enum class CastMember(
     ANDROID_HUMAN, ANDROID_MACHINE,
     SOCRATES("socrates"), HERCULES("hercules"), APHRODITE("aphrodite"), POSEIDON("poseidon"), HERMES("hermes"),
     PERSEUS("perseus"), MEDUSA("medusa"), HEPHAESTUS("hephaestus"), APOLLO("apollo"), ARES("ares"),
+    ARCHIVIST, SENTINEL, SOVEREIGN, DRIFTER, RUNNER, MIMIC, ARCHITECT, VOICE,
+    /** The mimic with one half of its mask lit up. */
+    MIMIC_TRUE, MIMIC_FALSE,
     /** The theme's own creature. */
-    MASCOT,
+    MASCOT;
+
+    /** Aliens react with their light, and stay on the ground. */
+    val isAlien get() = this in ARCHIVIST..MIMIC_FALSE
+
+    /** Those with nothing to stand on. */
+    val floats get() = this == GHOST || this == DRONE || this == HERMES || this == DRIFTER || this == ARCHITECT
 }
 
 enum class Mood { CALM, HAPPY, SAD }
@@ -50,6 +59,7 @@ object CharacterArt {
     /** `lift` 0 to 1 raises the arms, `sway` -1 to 1 rocks whatever hangs or floats, and `blink` closes the eyes. */
     fun draw(character: CastMember, context: Art, mood: Mood = Mood.CALM, lift: Double = 0.0, sway: Double = 0.0, blink: Boolean = false) {
         if (character.picture != null) return drawPicture(character.picture, context, mood, lift, sway)
+        if (character.isAlien) return AlienArt.draw(character, context, mood, lift, sway, blink)
         val pen = Pen(context, mood, lift, sway, blink)
         when (character) {
             CastMember.WIZARD -> wizard(pen)
@@ -593,7 +603,7 @@ object CharacterArt {
     private val drawings = HashMap<String, Outline>()
 
     /** Reads the drawing commands M, L, H, V, C, Q and Z, plus lowercase h and v. Those without moving parts are kept. */
-    private fun path(text: String): Outline = synchronized(drawings) { drawings[text] } ?: read(text).also {
+    internal fun path(text: String): Outline = synchronized(drawings) { drawings[text] } ?: read(text).also {
         synchronized(drawings) { if (drawings.size < 600) drawings[text] = it }
     }
 

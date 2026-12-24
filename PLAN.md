@@ -6,7 +6,7 @@ Status: `[x]` built and tested in an emulator, `[ ]` not done.
 ## The same as on the iPhone
 - [x] All levels, sections, sessions, exercises, accepted answers and checking rules. The exercises and answers were compared with the iPhone's, about 278,000 lines: identical, apart from the order of nine participles
 - [x] Skills, reviews, streak, known words, word sort, "I was right", verb groups, tense tables
-- [x] The four themes with all characters, moving pictures, mascots and an app icon each
+- [x] The five themes with all characters, moving pictures, mascots and an app icon each
 - [x] French read aloud, on by default
 
 ## Different from the iPhone
@@ -30,7 +30,7 @@ Status: `[x]` built and tested in an emulator, `[ ]` not done.
 ## Tested
 - [x] Emulators with Android 10 and Android 17
 - [x] Blocking, unlocking and running out of time, with stand-in apps that carry the names of Instagram and YouTube
-- [x] Time-up notice, home screen widget (tap, tick, new word after ten minutes), icon change with each theme
+- [x] Time-up notice, home screen widget (tap, tick, new word after ten minutes), icon change with each theme. The icon changes once you leave the app, because Android closes an app whose icon is switched off
 - [ ] On the Pixel with GrapheneOS: blocking the real apps, a French voice, the widget on the lock screen, smoothness
 
 ## Later

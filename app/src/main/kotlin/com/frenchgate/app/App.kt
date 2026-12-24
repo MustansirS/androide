@@ -37,7 +37,7 @@ class App : Application() {
 
     fun isLocked() = storage.value.settings.getBoolean(AppModel.BLOCKING, true) && !storage.value.gate.isUnlocked(System.currentTimeMillis())
 
-    /** Called when the user leaves the Themes screen, because Android may take a moment to redraw its home screen. */
+    /** Only for when the app is out of sight: Android closes an app whose icon is switched off. */
     fun matchIconToTheme() {
         val wanted = ThemePack.current.icon
         val icons = ThemeID.entries.map { ThemePack.named(it).icon }
