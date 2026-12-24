@@ -7,7 +7,8 @@ internal object EnglishVariants {
         val waiting = ArrayDeque(order)
         while (waiting.isNotEmpty() && order.size < 80) {
             val text = waiting.removeFirst()
-            for (other in pointing(text, french) + future(text, french) + people(text) + droppedThat(text) + moves(text) + duringOrIn(text, french)) if (order.add(other)) waiting += other
+            for (other in pointing(text, french) + future(text, french) + people(text) + droppedThat(text) + moves(text) + duringOrIn(text, french) +
+                EnglishPairs.all(text, french)) if (order.add(other)) waiting += other
         }
         return order.map { Variant(it, Variant.Style.STANDARD) }
     }

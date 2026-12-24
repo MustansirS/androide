@@ -111,14 +111,15 @@ internal fun personIn(text: String): String? {
     return if (saysVous) "vous" else null
 }
 
-/** The same for wordings too alike to list both: "fatigué" and "fatiguée", "ça" and "cela". */
+/** The same for wordings too alike to list both: "fatigué" and "fatiguée", "ça" and "cela", "he has" and "he's". */
+private val has = Regex("\\b(it|he|she|that|there|what|where|who) has\\b")
 private fun alike(text: String, language: Language): String = Phrase.words(text, language).joinToString(" ") { word ->
     if (language != Language.FRENCH) return@joinToString word
     if (word == "ça" || word == "cela" || word == "ceci") return@joinToString "ca"
     var plain = fold(word)
     while (plain.length > 3 && plain.last() in "esx") plain = plain.dropLast(1)
     plain
-}
+}.let { if (language == Language.ENGLISH) it.replace(has, "$1 is") else it } // "He's left" is read as "he is left".
 
 /** Words that exist, so that using the wrong one is not mistaken for a typo. */
 internal object KnownWords {
