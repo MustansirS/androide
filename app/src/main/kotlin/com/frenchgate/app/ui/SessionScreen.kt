@@ -258,11 +258,16 @@ private fun host(model: AppModel, exercise: Exercise): CastMember {
 
 private val Verb.color get() = listOf(Theme.good, Theme.action, Theme.accent)[group - 1]
 
-/** The sentence with its differing words picked out. */
+/** The sentence with its differing words picked out. Words that are only in another place get a softer colour. */
 private fun List<AnswerDiff.Piece>.marked(color: Color, strikesOut: Boolean = false) = buildAnnotatedString {
     for (piece in this@marked) {
         val word = piece.text.trim()
-        if (piece.isDifferent) withStyle(SpanStyle(color, textDecoration = if (strikesOut) TextDecoration.LineThrough else TextDecoration.Underline)) { append(word) } else append(word)
+        val style = when (piece.mark) {
+            AnswerDiff.Mark.SAME -> SpanStyle()
+            AnswerDiff.Mark.MOVED -> SpanStyle(Theme.accent)
+            AnswerDiff.Mark.DIFFERENT -> SpanStyle(color, textDecoration = if (strikesOut) TextDecoration.LineThrough else TextDecoration.Underline)
+        }
+        withStyle(style) { append(word) }
         append(piece.text.drop(word.length))
     }
 }
@@ -288,6 +293,10 @@ private fun Feedback(answered: Answered, speaker: Speaker) {
                 is Verdict.Wrong -> {
                     Label("Not quite", Icons.wrong, Theme.bad)
                     answer(if (verdict.mistake == Verdict.Mistake.DIFFERENT && !exercise.isSentence) exercise.answer else verdict.answer)
+                    val comparison = answered.comparison
+                    if (comparison != null && comparison.answer.any { it.mark == AnswerDiff.Mark.MOVED }) Text(
+                        if ((comparison.typed + comparison.answer).any { it.isDifferent }) "Words in this colour are right, but belong in another place." else "The right words, but in another order.",
+                        style = Theme.body, color = Theme.accent)
                     verdict.mistake.explanation(exercise.isSentence)?.let { remark(it) }
                 }
             }

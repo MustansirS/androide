@@ -200,3 +200,42 @@ class UnlockTest {
         assertEquals(15 * MINUTE, gate.timeLeft(NOW - 5 * SECOND))
     }
 }
+
+class EnglishAnswerTest {
+    private fun all(english: String, french: String = "") = EnglishVariants.all(listOf(english), french).map { it.text }.toSet()
+    private fun isRight(answer: String, exercise: Exercise, strictness: CheckingRules.Strictness) =
+        Session(SessionType(checking = CheckingRules().with(strictness)), 1, listOf(exercise), 0).submit(answer, now = NOW)!!.second.isCorrect
+
+    @Test fun phrasesMove() {
+        assertEquals(
+            setOf("In my free time, I write poetry.", "I write poetry in my free time.", "During my free time, I write poetry.", "I write poetry during my free time."),
+            all("In my free time, I write poetry.", "J'écris de la poésie pendant mon temps libre."))
+        assertTrue("The sea was calm after the storm." in all("After the storm, the sea was calm."))
+        assertTrue("Next month, my cousin is having a baby." in all("My cousin is having a baby next month."))
+        assertTrue("I'll be on vacation in a month." in all("In a month, I'll be on vacation."))
+        for (alone in listOf("I don't work every day.", "I remember last night.", "It's tomorrow.", "I slept better than I did last night.", "Tomorrow is Monday.",
+            "He left yesterday because he was ill.", "What are you doing tonight?", "In the class, it was noisy, but fun.")) assertEquals(setOf(alone), all(alone))
+        assertEquals(setOf("We talked for thirty minutes."), all("We talked for thirty minutes.", "Nous avons parlé pendant trente minutes."))
+        assertEquals(setOf("I sleep in the morning.", "In the morning, I sleep."), all("I sleep in the morning.", "Je dors le matin."))
+    }
+
+    @Test fun poetryInMyFreeTime() {
+        val exercise = SentenceContent.entries.first { it.id == "sentence/t6309482" }.exercise(false)
+        val dog = Entry("sentence/x", Section.SENTENCES, "", Level.A1, Entry.Content.Translation(listOf("Le chien mord l'homme."), listOf("The dog bites the man."), true)).exercise(false)
+        for (strictness in CheckingRules.Strictness.entries) {
+            for (answer in listOf("I write poetry during my free time.", "I write poetry in my free time", "during my free time I write poetry")) assertTrue(isRight(answer, exercise, strictness), answer)
+            for (answer in listOf("Poetry writes I in my free time.", "I write poetry in your free time.", "I read poetry in my free time.", "I write poetry for my free time."))
+                assertFalse(isRight(answer, exercise, strictness), answer)
+            assertFalse(isRight("The man bites the dog.", dog, strictness))
+        }
+    }
+
+    @Test fun movedWordsAreNotMistakes() {
+        val diff = AnswerDiff.compare("I write poems during my free time", "In my free time, I write poetry.", Language.ENGLISH)
+        fun List<AnswerDiff.Piece>.with(mark: AnswerDiff.Mark) = filter { it.mark == mark }.map { it.text }
+        assertEquals(listOf("poems ", "during "), diff.typed.with(AnswerDiff.Mark.DIFFERENT))
+        assertEquals(listOf("I ", "write "), diff.typed.with(AnswerDiff.Mark.MOVED))
+        assertEquals(listOf("I ", "write "), diff.answer.with(AnswerDiff.Mark.MOVED))
+        assertEquals(listOf("In ", "poetry."), diff.answer.with(AnswerDiff.Mark.DIFFERENT))
+    }
+}

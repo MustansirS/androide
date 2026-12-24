@@ -19,7 +19,7 @@ object GoldenDump {
             is Verdict.Correct -> "ok ${v.spelling} ${v.slips.joinToString(",") { it.name.lowercase() }}"
             is Verdict.Wrong -> "no ${v.answer} ${v.mistake.name.lowercase()}"
         }
-        fun pieces(x: List<AnswerDiff.Piece>) = x.joinToString("¦") { (if (it.isDifferent) "*" else "") + it.text }
+        fun pieces(x: List<AnswerDiff.Piece>) = x.joinToString("¦") { listOf("", "~", "*")[it.mark.ordinal] + it.text }
 
         val entries = Section.withContent.flatMap(Catalog::builtIn)
         for (level in Catalog.levels) for (section in Section.withContent) p("topics", section.key, level.name, l(Catalog.topics(section, level)))
