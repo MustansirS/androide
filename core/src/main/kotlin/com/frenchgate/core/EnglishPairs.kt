@@ -1,12 +1,12 @@
 package com.frenchgate.core
 
 /**
- * Pairs of English forms that translate the same French one: "I finished" and "I've finished", "I eat" and "I'm eating", "must" and "have to".
+ * Pairs of English forms that translate the same French one: "I finished" and "I've finished", "I eat" and "I'm eating", "must" and "have to", "his" and "her".
  * Only simple sentences are changed, and only when the French allows both.
  */
 internal object EnglishPairs {
     fun all(text: String, french: String): List<String> =
-        hasDone(text, french) + did(text, french) + isDoing(text, french) + does(text, french) + mustOrHaveTo(text, french) + shortened(text)
+        hasDone(text, french) + did(text, french) + isDoing(text, french) + does(text, french) + mustOrHaveTo(text, french) + shortened(text) + hisOrHer(text, french)
 
     // Verbs
 
@@ -194,6 +194,43 @@ internal object EnglishPairs {
         groups(mustAsking, text)?.let { p -> return listOf(text.replaceFirst(p[0], "${p[1]}${if (isPlural(p[2])) "do" else "does"} ${p[2]} have to ").startingLike(text)) }
         groups(haveToAsking, text)?.let { p -> return listOf(text.replaceFirst(p[0], "${p[1]}must ${p[2]} ").startingLike(text)) }
         return emptyList()
+    }
+
+    // "His" and "her"
+
+    /** "Son", "sa" and "ses" don't tell whose, but not "le son", the sound. */
+    private val owned = pattern("(?<!\\p{L})(?<!(?:le|du|un) )(?:son|sa|ses) \\p{L}")
+    /** "Lui" before a verb is "him" or "her", and so is "l'" before an infinitive. After "avec" or "que", "lui" is only "him". */
+    private val toSomeone = pattern("-lui(?!\\p{L})|(?<!\\p{L})(?:je|tu|il|elle|on|nous|vous|ils|elles|ne|le|la|les|qui|pouvait|peut|vais|va) lui \\p{L}|(?<!\\p{L})l'\\p{L}+(?:er|ir|re)(?!\\p{L})|à son égard")
+    private val aMan = pattern("(?<!\\p{L})il(?!\\p{L})(?! (?:faut|y a)(?!\\p{L}))")
+    private val aWoman = pattern("(?<!\\p{L})elle(?!\\p{L})")
+    private val gendered = pattern("\\b(?:his|him|her)\\b")
+    private val ownsNothing = pattern("^(?:\$|[.,?!;]| (?:to|for|a|an|the|that|this|some|any|my|your|his|her|our|their|how|why|what|when|where|if|yes|no|up|down|back|in|on|at|as|with|out|about|not|(?!morning|evening)\\p{L}+ing)\\b)")
+    private val otherPerson = pattern("\\b(?:he|she|himself|herself|hers)\\b|\\bof his\\b")
+
+    /** "Je lui ai donné mon adresse" is "I gave him" or "I gave her my address". */
+    private fun hisOrHer(text: String, french: String): List<String> {
+        val receives = has(toSomeone, french)
+        if (!receives && !has(owned, french)) return emptyList()
+        val words = gendered.findAll(text).toList()
+        val isWoman = words.firstOrNull()?.value?.lowercase() == "her"
+        if (words.isEmpty() || words.any { (it.value.lowercase() == "her") != isWoman }) return emptyList()
+        val man = has(aMan, french)
+        val woman = has(aWoman, french)
+        if (receives) {
+            // In "tell him he's right" the other words would have to change too.
+            if (!man && !woman && has(otherPerson, text)) return emptyList()
+        } else if (if (isWoman) woman else man) return emptyList() // "Il a pris son sac" is most likely about his own.
+        var result = ""
+        var end = 0
+        for (word in words) {
+            val isObject = if (isWoman) has(ownsNothing, text.substring(word.range.last + 1)) else word.value.lowercase() == "him"
+            if (isObject && !receives) return emptyList()
+            val other = if (!isWoman) "her" else if (isObject) "him" else "his"
+            result += text.substring(end, word.range.first) + if (word.value.first().isUpperCase()) other.firstUpper() else other
+            end = word.range.last + 1
+        }
+        return listOf(result + text.substring(end))
     }
 
     // Patterns

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBars
@@ -152,6 +153,18 @@ fun GateButton(text: String, modifier: Modifier = Modifier, isOutlined: Boolean 
         Text(text, style = Theme.heading, textAlign = TextAlign.Center,
             color = if (isFilled) Theme.onAction else if (isEnabled) Theme.action else Theme.muted)
     }
+}
+
+/** One of several options side by side. */
+@Composable
+fun ChoiceButton(text: String, isChosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val plate = PlateShape(7.dp)
+    Box(
+        modifier.heightIn(min = 48.dp).selectable(isChosen, role = Role.RadioButton, onClick = onClick)
+            .background(if (isChosen) Theme.accent else Theme.panel, plate)
+            .border(1.5.dp, Theme.line.copy(alpha = if (isChosen) 0f else 0.55f), plate).padding(horizontal = 4.dp),
+        Alignment.Center,
+    ) { Text(text, style = Theme.heading, color = if (isChosen) Theme.onAction else Theme.text, textAlign = TextAlign.Center) }
 }
 
 /** A plate with a fine double border. */

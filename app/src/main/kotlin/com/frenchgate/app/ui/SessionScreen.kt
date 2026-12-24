@@ -209,7 +209,7 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
                 Feedback(now, speaker)
                 if (now.verdict.isCorrect) StarBurst(now.host, Modifier.size(190.dp, 130.dp).align(Alignment.CenterStart).offset((-65).dp))
             }
-            if (model.returnedToPractice) Caption("You had marked this word as known. It's back in your practice now.", Modifier.testTag("returned"), align = TextAlign.Center)
+            model.returnedWord?.let { ReturnedWord(model, it) }
             if (now.alternatives.isNotEmpty()) AlternativesPanel(now.alternatives, now.exercise.isSentence)
             if (now.showsWholeTense) TensePanel(now.tables.filter { it.isAsked || it.tense == Tense.PRESENT }.sortedByDescending { it.isAsked })
             HostView(now.host, Modifier.size(130.dp), if (now.verdict.isCorrect) Mood.HAPPY else Mood.SAD)
@@ -311,6 +311,17 @@ private fun Feedback(answered: Answered, speaker: Speaker) {
         SpeakerButton(speaker, exercise.answerToSay(verdict.takeIf { !answered.isOwnAnswer }))
     }
 }
+
+/** Tells that a missed word is no longer marked as known, and lets the user undo that. */
+@Composable
+private fun ReturnedWord(model: AppModel, id: String) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val isKnown = model.marks[id]?.isKnown == true
+    Caption(if (isKnown) "It stays marked as known." else "You had marked this word as known. It's back in your practice now.", Modifier.testTag("returned"), align = TextAlign.Center)
+    if (!isKnown) KeepKnownButton(model, id)
+}
+
+@Composable
+fun KeepKnownButton(model: AppModel, id: String) = TextButton("Keep as known", Modifier.testTag("keep-known")) { model.mark(id, true) }
 
 /** Other right answers, to learn from. */
 @Composable

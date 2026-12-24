@@ -13,6 +13,7 @@ import com.frenchgate.core.DeckBuilder
 import com.frenchgate.core.Entry
 import com.frenchgate.core.EntrySelector
 import com.frenchgate.core.Exercise
+import com.frenchgate.core.KnownWordTest
 import com.frenchgate.core.LearningProgress
 import com.frenchgate.core.Level
 import com.frenchgate.core.ReviewRecord
@@ -27,6 +28,7 @@ import com.frenchgate.core.WordMark
 import com.frenchgate.core.WordSorter
 import com.frenchgate.core.WordTurn
 import com.frenchgate.core.readJson
+import com.frenchgate.core.testsKnownWords
 import com.frenchgate.core.writeJson
 import kotlin.random.Random
 
@@ -39,8 +41,11 @@ interface Phone {
 
 /** Connects the rules in the core module to saved data and the screens. Used on the main thread only. */
 class AppModel(private val storage: Storage, private val phone: Phone, private val clock: () -> Long = System::currentTimeMillis) {
-    /** @property unlockedMinutes `null` when the session was practice only. */
-    data class Summary(val correct: Int, val total: Int, val missed: List<Exercise>, val section: Section, val unlockedMinutes: Int?)
+    /**
+     * @property unlockedMinutes `null` when the session was practice only.
+     * @property testedKnownWords whether this was a test of words marked as known.
+     */
+    data class Summary(val correct: Int, val total: Int, val missed: List<Exercise>, val section: Section, val unlockedMinutes: Int?, val testedKnownWords: Boolean = false)
 
     private class Miss(val exercise: Exercise, val typed: String, val wasFirstTry: Boolean, val earlierRecord: ReviewRecord?, val answer: Long?)
 
@@ -63,8 +68,8 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         private set
     /** A word opened from a widget on the lock screen. */
     var openedWord by mutableStateOf<Entry?>(null)
-    /** The word just missed was marked as known, and no longer is. */
-    var returnedToPractice by mutableStateOf(false)
+    /** The word just missed, if it was marked as known. The miss took that away, but the user may undo it. */
+    var returnedWord by mutableStateOf<String?>(null)
         private set
     /** Answers the user has added with "I was right", newest first. */
     var ownAnswers by mutableStateOf(saved.ownAnswers())
@@ -227,11 +232,12 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
     fun startSession(type: SessionType) {
         summary = null
         lastMiss = null
-        returnedToPractice = false
+        returnedWord = null
         if (!canResume(type)) {
-            val entries = EntrySelector.select(type.wordCount, Catalog.entries(type, level), records, skills, type.focus, marks, clock(), Random)
+            val entries = if (type.testsKnownWords) KnownWordTest.entries(type, marks, Random)
+                else EntrySelector.select(type.wordCount, Catalog.entries(type, level), records, skills, type.focus, marks, clock(), Random)
             if (entries.isEmpty()) {
-                errorMessage = "This session has no exercises at level $level. Edit it to include more."
+                errorMessage = if (type.testsKnownWords) "None of the words you know are of this kind." else "This session has no exercises at level $level. Edit it to include more."
                 return
             }
             session = Session.start(type, entries, clock(), Random)
@@ -261,12 +267,12 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         val isFirstTry = exercise.id !in current.answeredIDs
         val (next, verdict) = current.submit(answer, Catalog.words, ownAnswers(exercise), now) ?: return null
         val earlier = records[exercise.id]
-        returnedToPractice = false
+        returnedWord = null
         var row: Long? = null
         if (isFirstTry) save {
             setRecord(exercise.id, ReviewRecord.updated(earlier, verdict.isCorrect, now))
             val mark = WordMark.updated(marks[exercise.id], verdict.isCorrect, now)
-            returnedToPractice = mark == null && exercise.id in marks
+            if (mark == null && exercise.id in marks) returnedWord = exercise.id
             setMark(exercise.id, mark)
             row = add(AnswerRecord(exercise.id, now, verdict.isCorrect))
         }
@@ -346,7 +352,7 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
             updateTimeUpNotice()
         }
         save { addStudyDay(Streak.dayKey(now)) }
-        summary = Summary(finished.firstTryCorrect, finished.total, finished.missed, finished.type.section, if (earnsTime) finished.type.unlockMinutes else null)
+        summary = Summary(finished.firstTryCorrect, finished.total, finished.missed, finished.type.section, if (earnsTime) finished.type.unlockMinutes else null, finished.type.testsKnownWords)
         discardSession()
         refresh()
     }

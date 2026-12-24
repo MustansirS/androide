@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -75,16 +76,24 @@ fun FinishedScreen(model: AppModel, speaker: Speaker, summary: AppModel.Summary)
             summary.unlockedMinutes?.let { Label("Unlocked for $it minutes", Icons.unlocked, Theme.good, Theme.body.copy(fontWeight = FontWeight.Bold), Modifier.padding(top = 8.dp)) }
         }
         val later = "What you got right comes back after a day, then less and less often."
-        Caption(when (summary.missed.size) {
+        Caption(if (summary.testedKnownWords) when (summary.missed.size) {
+            0 -> "You still know all of these."
+            else -> "${if (summary.missed.size == 1) "The one" else "The ${summary.missed.size}"} you missed will come up in your normal practice again. If it was only a slip, keep the word as known."
+        } else when (summary.missed.size) {
             0 -> later
             1 -> "The one you missed is ready again in ten minutes. $later"
             else -> "The ${summary.missed.size} you missed are ready again in ten minutes. $later"
         }, Modifier.padding(horizontal = 8.dp).testTag("what-happens-next"), align = TextAlign.Center)
-        if (summary.missed.isNotEmpty()) SectionLabel("To review")
+        if (summary.missed.isNotEmpty()) SectionLabel(if (summary.testedKnownWords) "Words you missed" else "To review")
         for (exercise in summary.missed) Row(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                 Text(exercise.answer, style = Theme.heading, color = Theme.text)
                 Text("${exercise.instruction}: ${exercise.prompt}", style = Theme.body, color = Theme.muted)
+                if (summary.testedKnownWords) {
+                    if (model.marks[exercise.id]?.isKnown == true) Text("Kept as known", Modifier.padding(vertical = 12.dp), style = Theme.body, color = Theme.good)
+                    // Its text lines up with the lines above.
+                    else Box(Modifier.offset((-12).dp)) { KeepKnownButton(model, exercise.id) }
+                }
             }
             SpeakerButton(speaker, exercise.answerToSay())
         }

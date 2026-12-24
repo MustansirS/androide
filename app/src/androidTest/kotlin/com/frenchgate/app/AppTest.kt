@@ -16,16 +16,19 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -39,6 +42,7 @@ import com.frenchgate.app.widget.WidgetArt
 import com.frenchgate.core.Level
 import com.frenchgate.core.Tense
 import com.frenchgate.core.WordDeck
+import com.frenchgate.core.wordKind
 import java.io.File
 import java.util.UUID
 import kotlin.math.ceil
@@ -236,7 +240,8 @@ class AppTest {
         }
         assertTrue("no word was marked as being in another place", sawMoved)
         assertTrue("none of the sentences showed another way to say it", sawAlternatives)
-        tag("alternatives").performScrollTo()
+        // The last sentence may have no other wording.
+        if (exists("alternatives")) tag("alternatives").performScrollTo()
         picture("alternatives")
     }
 
@@ -287,12 +292,16 @@ class AppTest {
         text("Level B1").assertExists()
         picture("verbs")
         text("New session").press()
-        tag("name").performTextInput("Imparfait")
-        for (kind in listOf("ER", "IR")) tag("kind-$kind").press()
+        for (kind in listOf("ER", "IR")) {
+            tag("kind-$kind").press()
+            tag("kind-$kind").assertIsOff()
+        }
         picture("editor-groups")
         text("Match my level (B1)").press()
         picture("editor-tenses")
         for (tense in Tense.entries) if (tense.level <= Level.B1 && tense != Tense.IMPERFECT) tag("tense-${tense.key}").press()
+        // The name comes last: while the keyboard slides in, a tap on a switch can miss.
+        tag("name").performScrollTo().performTextInput("Imparfait")
         text("Save").performClick()
 
         start("Imparfait")
@@ -422,12 +431,52 @@ class AppTest {
         // The list shows them all, and any can be undone.
         tag("known-words").performClick()
         picture("known-words")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasClickLabel("Undo $second"))
         rule.onNode(hasClickLabel("Undo $second")).performClick()
         text(second).assertDoesNotExist()
         back()
-        tag("known-words").assertTextContains("7 marked as known")
+        tag("known-words").assertTextContains("7 marked as known", substring = true)
         launch()
         tag("sort").assertTextContains("7 marked as known")
+    }
+
+    @Test fun knownWordsTest() {
+        launch()
+        tag("sort").press()
+        repeat(12) { text("I know it").performClick() }
+        tag("known-words").performClick()
+        tag("start-test").assertTextContains("Test me on 10 words")
+        picture("test-choose")
+        // Choosing a kind narrows down the test and the list.
+        val kind = model.knownWords[0].wordKind
+        val size = minOf(10, model.knownWords.count { it.wordKind == kind })
+        tag("kind-$kind").performClick()
+        tag("kind-$kind").assertIsSelected()
+        tag("start-test").assertTextContains("Test me on $size ${if (size == 1) "word" else "words"}")
+        picture("test-kind")
+        text("All 12").performClick()
+        tag("start-test").press()
+
+        // Two misses stay missed, and one is undone at once.
+        answer(wrongly = true)
+        tag("returned").assertTextContains("back in your practice", substring = true)
+        picture("test-miss")
+        tag("keep-known").press()
+        text("It stays marked as known.").assertExists()
+        text("Continue").performClick()
+        repeat(9) {
+            answer(wrongly = it < 2)
+            text("Continue").performClick()
+        }
+        text("7 of 10").assertExists()
+        text("Words you missed").assertExists()
+        assertEquals(10, model.knownWords.size)
+        picture("test-finished")
+        // Another can be undone at the end.
+        rule.onAllNodesWithTag("keep-known").onFirst().press()
+        assertEquals(2, rule.onAllNodesWithText("Kept as known").fetchSemanticsNodes().size)
+        text("Done").performClick()
+        assertEquals(11, model.knownWords.size)
     }
 
     /** Android's home screen refuses some kinds of view, and shows an error in their place. */

@@ -253,6 +253,18 @@ class EnglishAnswerTest {
         )) assertEquals(setOf(english), all(english, french), french)
     }
 
+    @Test fun hisOrHer() {
+        for ((french, english, other) in listOf(
+            Triple("Je lui donne mon adresse.", "I gave him my address.", "I gave her my address."), Triple("Son discours était long.", "Her speech was long.", "His speech was long."),
+            Triple("Demande-lui son nom.", "Ask her her name.", "Ask him his name."), Triple("Il porte son sac.", "He carried her bag.", "He carried his bag."),
+            Triple("Peux-tu l'entendre ?", "Can you hear her?", "Can you hear him?"),
+        )) assertEquals(setOf(english, other), all(english, french), french)
+        for ((french, english) in listOf(
+            "Il porte son sac." to "He carried his bag.", "Elle vend sa maison." to "She sold her house.", "Je danse avec lui." to "I danced with him.",
+            "Dis-lui que c'est bon." to "Tell him he can go.", "J'aime le son du piano." to "I love his piano.", "Je danse avec elle." to "I danced with her.",
+        )) assertEquals(setOf(english), all(english, french), french)
+    }
+
     @Test fun shortFormsAreListedOnce() {
         val exercise = Entry("sentence/x", Section.SENTENCES, "", Level.A1, Entry.Content.Translation(listOf("Qui a gagné ?"), listOf("Who won?"), true)).exercise(false)
         assertEquals(listOf("Who has won?"), exercise.alternatives("Who won?").map { it.text })
