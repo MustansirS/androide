@@ -221,13 +221,20 @@ class AppTest {
         assertTrue(says(expected))
         sawAlternatives = sawAlternatives || exists("alternatives")
         picture("marked")
-        repeat(4) {
-            if (sawAlternatives) return@repeat
+        // The last word put first is right, but in another place.
+        var sawMoved = false
+        repeat(6) {
+            if (sawAlternatives && sawMoved) return@repeat
             text("Continue").performClick()
             if (model.session == null) return@repeat
-            answer()
-            sawAlternatives = exists("alternatives")
+            answer { right -> right.split(" ").let { listOf("zut", it.last()) + it.dropLast(1) }.joinToString(" ") }
+            sawAlternatives = sawAlternatives || exists("alternatives")
+            if (!sawMoved && says("belong in another place")) {
+                sawMoved = true
+                picture("moved")
+            }
         }
+        assertTrue("no word was marked as being in another place", sawMoved)
         assertTrue("none of the sentences showed another way to say it", sawAlternatives)
         tag("alternatives").performScrollTo()
         picture("alternatives")

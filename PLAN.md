@@ -8,6 +8,7 @@ Status: `[x]` built and tested in an emulator, `[ ]` not done.
 - [x] Skills, reviews, streak, known words, word sort, "I was right", verb groups, tense tables
 - [x] The five themes with all characters, moving pictures, mascots and an app icon each
 - [x] French read aloud, on by default
+- [x] English phrases of time and place may stand first or last, and in a correction right words in another place get a softer colour
 
 ## Different from the iPhone
 

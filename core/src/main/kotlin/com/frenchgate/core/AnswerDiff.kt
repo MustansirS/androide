@@ -3,7 +3,15 @@ package com.frenchgate.core
 /** Compares two sentences word by word, so the screen can show which words were off. */
 object AnswerDiff {
     /** `text` includes the space after it, if there is one. */
-    data class Piece(val text: String, val isDifferent: Boolean)
+    data class Piece(val text: String, val mark: Mark) {
+        val isDifferent get() = mark == Mark.DIFFERENT
+    }
+    enum class Mark {
+        SAME,
+        /** The right word in another place. */
+        MOVED,
+        DIFFERENT,
+    }
     class Comparison(val typed: List<Piece>, val answer: List<Piece>)
 
     private class Chunk(val text: String, val words: List<String>)
@@ -11,16 +19,19 @@ object AnswerDiff {
     fun compare(typed: String, answer: String, language: Language): Comparison {
         val mine = chunks(typed, language)
         val theirs = chunks(answer, language)
-        val (first, second) = common(mine.flatMap { it.words }, theirs.flatMap { it.words })
-        fun marked(chunks: List<Chunk>, kept: Set<Int>): List<Piece> {
+        val a = mine.flatMap { it.words }
+        val b = theirs.flatMap { it.words }
+        val (first, second) = common(a, b)
+        val (firstMoved, secondMoved) = moved(a, b, first, second)
+        fun marked(chunks: List<Chunk>, kept: Set<Int>, moved: Set<Int>): List<Piece> {
             var index = 0
             return chunks.map { chunk ->
                 val range = index until index + chunk.words.size
                 index += chunk.words.size
-                Piece(chunk.text, !range.all { it in kept })
+                Piece(chunk.text, if (range.all { it in kept }) Mark.SAME else if (range.all { it in kept || it in moved }) Mark.MOVED else Mark.DIFFERENT)
             }
         }
-        return Comparison(marked(mine, first), marked(theirs, second))
+        return Comparison(marked(mine, first, firstMoved), marked(theirs, second, secondMoved))
     }
 
     /** How far apart two lists of words are. A word that is nearly right counts half. */
@@ -58,6 +69,19 @@ object AnswerDiff {
         }
         if (result.isNotEmpty()) result[result.lastIndex] = result.last().dropLast(1)
         return result.map { Chunk(it, Phrase.words(it, language)) }
+    }
+
+    /** Words left over in both lists, each paired with one like it. */
+    private fun moved(a: List<String>, b: List<String>, keptA: Set<Int>, keptB: Set<Int>): Pair<Set<Int>, Set<Int>> {
+        val first = mutableSetOf<Int>()
+        val second = mutableSetOf<Int>()
+        for (i in a.indices) {
+            if (i in keptA) continue
+            val j = b.indices.firstOrNull { it !in keptB && it !in second && a[i] == b[it] } ?: continue
+            first += i
+            second += j
+        }
+        return first to second
     }
 
     /** The positions, in each list, of the longest run of words they share in order. */

@@ -7,7 +7,7 @@ internal object EnglishVariants {
         val waiting = ArrayDeque(order)
         while (waiting.isNotEmpty() && order.size < 80) {
             val text = waiting.removeFirst()
-            for (other in pointing(text, french) + future(text, french) + people(text) + droppedThat(text) + timeMoves(text)) if (order.add(other)) waiting += other
+            for (other in pointing(text, french) + future(text, french) + people(text) + droppedThat(text) + moves(text) + duringOrIn(text, french)) if (order.add(other)) waiting += other
         }
         return order.map { Variant(it, Variant.Style.STANDARD) }
     }
@@ -59,24 +59,52 @@ internal object EnglishVariants {
         return if (with == text) emptyList() else listOf(with)
     }
 
-    private val joining = Regex("$WORD_START(and|but|that|who|if|when|because|before|after|since|until|for|by|from)$WORD_END")
+    // Phrases of time and place
 
-    private fun timeMoves(text: String): List<String> {
-        if (!text.endsWith(".") || joining.containsMatchIn(text)) return emptyList()
-        val body = text.dropLast(1)
-        for (time in listOf("yesterday", "today", "tomorrow", "tonight", "this morning", "this evening")) {
-            val first = time.firstUpper()
-            if (body.startsWith("$first ") || body.startsWith("$first,")) {
-                val rest = body.drop(first.length).trimStart(',', ' ')
-                return if ("," in rest) emptyList() else listOf("${rest.firstUpper()} $time.")
-            }
-            if (body.endsWith(" $time") && "," !in body) {
-                val rest = body.dropLast(time.length + 1)
-                val start = rest.pieces(' ').firstOrNull() ?: return emptyList()
-                if (start !in being && !start.startsWith("I'")) return emptyList()
-                return listOf("$first, ${if (start.startsWith("I") && start != "It") rest else rest.firstLower()}.")
-            }
+    private const val WHOSE = "(?:my|your|his|her|our|their)"
+    private const val UNIT = "(?:minute|hour|day|week|month|year)s?"
+    private const val COUNT = "(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|a few|\\d+)"
+    private const val WEEKDAY = "(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day"
+    private const val SEASON = "(?:spring|summer|autumn|fall|winter)"
+    /** When something happens. */
+    private const val MOMENT = "(?:yesterday|today|tomorrow|tonight|right now|at the moment" +
+        "|(?:last|next|this|every) (?:morning|afternoon|evening|night|week|weekend|month|year|$SEASON|$WEEKDAY)" +
+        "|at (?:night|noon|midnight)|(?:in|during) the (?:morning|afternoon|evening|night|day|$SEASON)" +
+        "|(?:in|during) $WHOSE (?:free|spare) time|in $COUNT $UNIT|$COUNT $UNIT ago|on ${WEEKDAY}s?)"
+    /** Any other phrase that a comma sets apart: "After the storm, …" */
+    private const val SETTING = "(?:in|on|at|during|after|before|with|without|because of|despite) (?:an?|the|this|that|these|those|$WHOSE) [^,]{1,40}"
+    private const val SUBJECT = "(?:(?:I|you|he|she|it|we|they|there)(?:'\\w+)?|the|this|that|these|those|$WHOSE) "
+
+    private val opening = pattern("^(?:($MOMENT),? |($SETTING), )($SUBJECT[^,]+)\\.$")
+    private val closing = pattern("^($SUBJECT[^,]+) ($MOMENT)\\.$")
+    private val joining = pattern("\\b(?:and|but|that|who|if|when|because|before|after|since|until|for|by|from|than)\\b")
+    /** Words that need what follows: "I remember last night", "It is tomorrow". */
+    private val unfinished = pattern("(?:\\b(?:am|is|are|was|were|be|been|remember|like|love|hate|prefer|enjoy|enjoyed|spend|spent|about|of|think|thought|suppose|only|not)|'s|'m|'re)$")
+    private val denial = pattern("\\bnot\\b|n't\\b")
+
+    /** "In my free time, I write poetry" and "I write poetry in my free time". Only the simplest sentences: in others a phrase may belong to one half. */
+    private fun moves(text: String): List<String> {
+        opening.find(text)?.let {
+            val rest = it.groupValues[3]
+            if (!joining.containsMatchIn(rest)) return listOf("${rest.firstUpper()} ${it.groupValues[1].ifEmpty { it.groupValues[2] }.firstLower()}.")
         }
-        return emptyList()
+        if (joining.containsMatchIn(text)) return emptyList()
+        val (rest, phrase) = closing.find(text)?.destructured ?: return emptyList()
+        // "I don't work every day" is not "Every day, I don't work".
+        if (unfinished.containsMatchIn(rest) || phrase.startsWith("every") && denial.containsMatchIn(rest)) return emptyList()
+        return listOf("${phrase.firstUpper()}, ${if (rest.startsWith("I ") || rest.startsWith("I'")) rest else rest.firstLower()}.")
     }
+
+    private val inOrDuring = pattern("\\b(in|during) (?=(?:$WHOSE (?:free|spare) time|the (?:morning|afternoon|evening|night|day|$SEASON))(?:[.,?!]| and ))")
+    private val lasting = pattern("\\b(?:pendant|durant) (?!que\\b|qu')")
+
+    /** "Pendant mon temps libre" can be "during" or "in my free time". For a length of time it is neither: "for an hour". */
+    private fun duringOrIn(text: String, french: String): List<String> {
+        if (!lasting.containsMatchIn(french)) return emptyList()
+        val found = inOrDuring.find(text)?.groups?.get(1) ?: return emptyList()
+        val other = if (found.value.lowercase() == "in") "during" else "in"
+        return listOf(text.replaceRange(found.range, if (found.value.first().isUpperCase()) other.firstUpper() else other))
+    }
+
+    private fun pattern(text: String) = Regex(text, RegexOption.IGNORE_CASE)
 }
