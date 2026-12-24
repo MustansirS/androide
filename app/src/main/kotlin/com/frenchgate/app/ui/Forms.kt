@@ -38,7 +38,7 @@ fun FormGroup(title: String? = null, footer: String? = null, footerIsBad: Boolea
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
         title?.let { SectionLabel(it) }
         Column(
-            Modifier.fillMaxWidth().background(Theme.panel, PlateShape()).border(1.5.dp, Theme.line.copy(alpha = 0.55f), PlateShape()).padding(horizontal = 16.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().background(Theme.panel, PlateShape()).border(1.5.dp, Theme.edge, PlateShape()).padding(horizontal = 16.dp, vertical = 6.dp),
             content = rows,
         )
         footer?.let { Caption(it, Modifier.padding(horizontal = 16.dp), if (footerIsBad) Theme.bad else Theme.muted) }

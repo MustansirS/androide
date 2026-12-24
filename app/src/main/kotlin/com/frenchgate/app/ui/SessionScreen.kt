@@ -196,7 +196,7 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
                         if ("\n" in text) check(text.replace("\n", "")) else typed = text
                     },
                     Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { isFocused = it.isFocused }
-                        .panel(if (isFocused) Theme.action else Theme.line.copy(alpha = 0.55f)).testTag("answer").semantics { contentDescription = "Your answer" },
+                        .panel(if (isFocused) Theme.action else Theme.edge).testTag("answer").semantics { contentDescription = "Your answer" },
                     textStyle = Theme.field.copy(color = Theme.text), cursorBrush = SolidColor(Theme.action), maxLines = 4,
                     keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions { check(typed) },

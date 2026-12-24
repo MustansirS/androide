@@ -77,7 +77,7 @@ fun SectionScreen(model: AppModel, section: Section, open: (Screen) -> Unit, bac
 @Composable
 private fun SessionRow(model: AppModel, type: SessionType, edit: () -> Unit) {
     val resumes = model.canResume(type)
-    Row(Modifier.fillMaxWidth().panel(if (resumes) Theme.action else Theme.line.copy(alpha = 0.55f)), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().panel(if (resumes) Theme.action else Theme.edge), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).testTag("session-${type.name}").clickable(null, null, role = Role.Button) { model.startSession(type) },
             Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             // The shield carries the length; practice shields are plain.

@@ -535,7 +535,7 @@ class AppTest {
     @Test fun switchingThemes() {
         launch()
         // Ends on Cyberpunk, so that the restart has something to remember.
-        for (id in listOf(ThemeID.MEDIEVAL, ThemeID.PARCHMENT, ThemeID.OLYMPUS, ThemeID.ECLIPSE, ThemeID.CYBERPUNK)) {
+        for (id in listOf(ThemeID.MEDIEVAL, ThemeID.OLYMPUS, ThemeID.ECLIPSE, ThemeID.TRANSHUMANS, ThemeID.CYBERPUNK)) {
             rule.onNodeWithContentDescription("Settings").performClick()
             tag("themes").press()
             tag("theme-$id").press()

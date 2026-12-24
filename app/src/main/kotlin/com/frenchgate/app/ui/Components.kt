@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.ColorFilter
+import com.frenchgate.app.art.InkBrush
 import com.frenchgate.app.art.Look
 import com.frenchgate.app.art.Theme
 import com.frenchgate.core.Example
@@ -150,8 +151,10 @@ fun GateButton(text: String, modifier: Modifier = Modifier, isOutlined: Boolean 
         modifier.fillMaxWidth().alpha(if (isPressed) 0.7f else 1f)
             .clickable(touch, null, isEnabled, role = Role.Button, onClick = onClick)
             .background(if (isFilled) Theme.action else Theme.panel, PlateShape())
-            .padding(4.dp)
-            .border(1.dp, if (isFilled) Theme.onAction.copy(alpha = 0.35f) else Theme.line.copy(alpha = 0.6f), PlateShape())
+            .then(
+                if (Theme.isBrushed) Modifier.border(2.dp, if (isFilled) Color.Transparent else Theme.line.copy(alpha = if (isEnabled) 1f else 0.35f), PlateShape()).padding(4.dp)
+                else Modifier.padding(4.dp).border(1.dp, if (isFilled) Theme.onAction.copy(alpha = 0.35f) else Theme.line.copy(alpha = 0.6f), PlateShape()),
+            )
             .heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         Alignment.Center,
     ) {
@@ -165,7 +168,7 @@ fun GateButton(text: String, modifier: Modifier = Modifier, isOutlined: Boolean 
 fun ExampleText(example: Example, modifier: Modifier = Modifier) = Column(modifier.testTag("example").semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
     Text(buildAnnotatedString {
         append(example.before)
-        withStyle(SpanStyle(Theme.action)) { append(example.word) }
+        withStyle(SpanStyle(Theme.highlight)) { append(example.word) }
         append(example.after)
     }, style = Theme.body, color = Theme.text)
     Caption(example.english)
@@ -184,11 +187,11 @@ fun ChoiceButton(text: String, isChosen: Boolean, modifier: Modifier = Modifier,
 }
 
 /** A plate with a fine double border. */
-fun Modifier.panel(edge: Color = Theme.line.copy(alpha = 0.55f)) = this
+fun Modifier.panel(edge: Color = Theme.edge) = this
     .background(Theme.panel, PlateShape())
-    .border(1.5.dp, edge, PlateShape())
+    .border(if (Theme.isBrushed) 2.5.dp else 1.5.dp, edge, PlateShape())
     .padding(4.dp)
-    .border(0.75.dp, edge.copy(alpha = edge.alpha * 0.4f), PlateShape())
+    .border(0.75.dp, if (Theme.isBrushed) Color.Transparent else edge.copy(alpha = edge.alpha * 0.4f), PlateShape())
     .padding(12.dp)
 
 @Composable
@@ -231,7 +234,7 @@ fun Label(text: String, icon: ImageVector, color: Color, style: TextStyle = Them
 fun Tag(text: String, color: Color, modifier: Modifier = Modifier) =
     Text(text, modifier.border(1.dp, color, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 1.dp), style = Theme.caption, color = color)
 
-/** A plate whose corners follow the theme: scooped like an old map, cut, round, or notched like a stone tablet. */
+/** A plate whose corners follow the theme: scooped like an old map, cut, round, notched like a stone tablet, or drawn with a brush. */
 class PlateShape(private val corner: Dp = 10.dp, private val style: Look.Corners = Theme.look.corners) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val c = min(with(density) { corner.toPx() }, min(size.width, size.height) / 2)
@@ -242,6 +245,7 @@ class PlateShape(private val corner: Dp = 10.dp, private val style: Look.Corners
         }
         return Outline.Generic(when (style) {
             Look.Corners.ROUND -> return RoundedCornerShape(c * 1.2f).createOutline(size, layoutDirection, density)
+            Look.Corners.BRUSHED -> corners(InkBrush.plate(w.toDouble(), h.toDouble(), density.density.toDouble()).map { Offset(it.x.toFloat(), it.y.toFloat()) })
             Look.Corners.CUT -> corners(listOf(Offset(c, 0f), Offset(w, 0f), Offset(w, h - c), Offset(w - c, h), Offset(0f, h), Offset(0f, c)))
             Look.Corners.NOTCHED -> {
                 val n = c * 0.7f

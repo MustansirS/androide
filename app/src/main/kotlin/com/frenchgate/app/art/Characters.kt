@@ -21,6 +21,7 @@ enum class CastMember(
     ARCHIVIST, SENTINEL, SOVEREIGN, DRIFTER, RUNNER, MIMIC, ARCHITECT, VOICE,
     /** The mimic with one half of its mask lit up. */
     MIMIC_TRUE, MIMIC_FALSE,
+    READER("reader"), COURIER("courier"), SHOPPER("shopper"), GARDENER("gardener"), SPRINTER("sprinter"), MASKED("masked"), FRIEND("friend"), TINKERERS("tinkerers"), CALLER("caller"), LOOKOUT("lookout"),
     /** The theme's own creature. */
     MASCOT;
 

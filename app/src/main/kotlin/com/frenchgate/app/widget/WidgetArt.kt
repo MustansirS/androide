@@ -117,9 +117,12 @@ class WidgetArt(private val app: App, private val width: Double, private val hei
     private fun sky(art: Art, moon: Point, r: Double) {
         art.fill(rectangle(Box(0.0, 0.0, width, height)), LinearInk(listOf(Theme.background, Theme.backgroundEnd), Point(0.0, 0.0), Point(0.0, height)))
         val disc = ellipse(Box(moon.x - r, moon.y - r, 2 * r, 2 * r))
-        val halo = art.copy()
-        halo.blur(12.0)
-        halo.fill(disc, Theme.action.opacity(0.35))
+        // Ink on paper doesn't glow.
+        if (!Theme.isBrushed) {
+            val halo = art.copy()
+            halo.blur(12.0)
+            halo.fill(disc, Theme.action.opacity(0.35))
+        }
         art.fill(disc, LinearInk(Theme.look.disc, Point(0.0, moon.y - r), Point(0.0, moon.y + r)))
         if (!Theme.look.isDark) return
         for ((x, y, s) in listOf(t(0.06, 0.12, 1.2), t(0.20, 0.80, 0.9), t(0.93, 0.10, 1.3), t(0.36, 0.06, 0.8), t(0.07, 0.55, 0.9), t(0.94, 0.62, 0.9), t(0.5, 0.92, 0.8))) {
