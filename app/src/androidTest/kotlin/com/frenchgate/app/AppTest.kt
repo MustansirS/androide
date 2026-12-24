@@ -1,0 +1,511 @@
+package com.frenchgate.app
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.widget.FrameLayout
+import android.widget.RemoteViews
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.frenchgate.app.art.Look
+import com.frenchgate.app.art.ThemeID
+import com.frenchgate.app.ui.Motion
+import com.frenchgate.app.widget.WidgetArt
+import com.frenchgate.core.Level
+import com.frenchgate.core.Tense
+import com.frenchgate.core.WordDeck
+import java.io.File
+import java.util.UUID
+import kotlin.math.ceil
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+/** Each test starts with its own empty storage, as if the app had just been installed. */
+class AppTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as App
+    private val run = "test-" + UUID.randomUUID()
+    private var screen: ActivityScenario<MainActivity>? = null
+    private val model get() = app.model
+
+    @Before fun setUp() {
+        Motion.isStill = true
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { app.useTestStorage(run) }
+        set("readAnswersAloud", false)
+    }
+
+    @After fun tearDown() {
+        screen?.close()
+        File(app.filesDir, run).deleteRecursively()
+        app.deleteSharedPreferences(run)
+    }
+
+    private fun set(name: String, value: Any) {
+        val settings = app.storage.value.settings.edit()
+        if (value is Boolean) settings.putBoolean(name, value) else settings.putString(name, value as String)
+        settings.commit()
+    }
+
+    /** As if the app had been closed and forgotten by Android, if it was open. */
+    private fun launch(intent: Intent = MainActivity.open(app)) {
+        screen?.close()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { app.useTestStorage(run) }
+        screen = ActivityScenario.launch(intent)
+        rule.waitForIdle()
+    }
+
+    private fun tag(name: String) = rule.onNodeWithTag(name)
+    private fun text(name: String) = rule.onNodeWithText(name)
+    private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun says(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    private fun SemanticsNodeInteraction.press() { performScrollTo().performClick() }
+    private fun back() = rule.onNodeWithContentDescription("Back").performClick()
+    private fun open(section: String) = tag("section-$section").press()
+    private fun start(session: String) = tag("session-$session").press()
+    private fun expectStatus(word: String) = rule.onNode(hasTestTag("lock-status") and hasContentDescription("Instagram and YouTube are $word")).assertExists()
+
+    private fun answer(wrongly: Boolean = false, change: (String) -> String = { it }) {
+        val exercise = model.session!!.current!!
+        tag("prompt").assertTextContains(exercise.prompt)
+        tag("answer").performTextInput(if (wrongly) "zut" else change(exercise.accepted[0]))
+        tag("answer").performImeAction()
+        text("Continue").assertExists()
+    }
+
+    private fun finishSession() {
+        repeat(40) {
+            answer()
+            text("Continue").performClick()
+            if (model.summary != null) return text("right first time").assertExists().let {}
+        }
+        error("The session never finished")
+    }
+
+    private val takesPictures = InstrumentationRegistry.getArguments().getString("pictures") == "true"
+
+    /** Kept only when asked for, with `-e pictures true`. */
+    private fun picture(name: String) {
+        if (!takesPictures) return
+        rule.waitForIdle()
+        // The screen shows what Compose has drawn a moment later.
+        Thread.sleep(350)
+        save(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot(), name)
+    }
+
+    private fun save(picture: Bitmap, name: String) =
+        File(app.getExternalFilesDir("pictures"), "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+    @Test fun leavingEarnsNothingAndFinishingUnlocksAcrossRestart() {
+        launch()
+        expectStatus("locked")
+        picture("home-locked")
+        open("vocabulary")
+        picture("section")
+        start("Quick 5")
+        picture("question")
+        text("I don't know").performClick()
+        picture("missed")
+        text("Continue").performClick()
+        answer()
+        picture("correct")
+        text("Continue").performClick()
+        text("Leave").performClick()
+        tag("session-Quick 5").assertExists("back in the same section")
+        back()
+        expectStatus("locked")
+
+        // The unfinished session survives the app being closed.
+        launch()
+        expectStatus("locked")
+        open("vocabulary")
+        tag("session-Quick 5").assertTextContains("Resume")
+        start("Quick 5")
+        finishSession()
+        text("4 of 5").assertExists()
+        text("Open Instagram").assertExists()
+        text("Open YouTube").assertExists()
+        picture("finished")
+
+        launch()
+        expectStatus("unlocked")
+        // Progress shows from the first day: five practised, one of them missed.
+        assertEquals(listOf(5, 1, 4), model.progress.run { listOf(practised, toRetry, onTheWay) })
+        tag("progress").performScrollTo()
+        picture("home-unlocked")
+    }
+
+    @Test fun sentencesCanBeOverruled() {
+        set("blockingOn", false)
+        launch()
+        assertTrue(!exists("lock-status"))
+        picture("home-learning")
+        open("sentences")
+        start("Into French")
+        answer(wrongly = true)
+        picture("sentence")
+        text("I was right").performClick()
+        text("I was right").assertDoesNotExist()
+        text("Counted as right").assertExists()
+        text("Continue").performClick()
+        finishSession()
+        text("5 of 5").assertExists()
+        text("Open Instagram").assertDoesNotExist()
+
+        // The answer is remembered, and can be taken back in Settings.
+        text("Done").performClick()
+        back()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        tag("own-answers").press()
+        picture("own-answers")
+        rule.onNode(hasClickLabel("Remove zut")).performClick()
+        text("zut").assertDoesNotExist()
+        back()
+        assertTrue(!exists("own-answers"))
+    }
+
+    private fun hasClickLabel(label: String) = SemanticsMatcher("does “$label”") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == label
+    }
+
+    @Test fun feedbackOnSentences() {
+        set("blockingOn", false)
+        set("level", "A2")
+        launch()
+        open("sentences")
+        start("Into French")
+        // A doubled letter in a long word is a slip, not a mistake.
+        answer { right ->
+            val word = right.split(Regex("[^\\p{L}]")).maxBy { it.length }
+            right.replaceFirst(word, word.take(2) + word.drop(1))
+        }
+        text("Almost perfect").assertExists()
+        var sawAlternatives = exists("alternatives")
+        picture("almost")
+        text("Continue").performClick()
+
+        // One word too many is a mistake, and the nearest right answer is shown.
+        val expected = model.session!!.current!!.accepted[0]
+        answer { "zut $it" }
+        text("Not quite").assertExists()
+        assertTrue(says(expected))
+        sawAlternatives = sawAlternatives || exists("alternatives")
+        picture("marked")
+        repeat(4) {
+            if (sawAlternatives) return@repeat
+            text("Continue").performClick()
+            if (model.session == null) return@repeat
+            answer()
+            sawAlternatives = exists("alternatives")
+        }
+        assertTrue("none of the sentences showed another way to say it", sawAlternatives)
+        tag("alternatives").performScrollTo()
+        picture("alternatives")
+    }
+
+    @Test fun settings() {
+        set("readAnswersAloud", true)
+        launch()
+        expectStatus("locked")
+        rule.onNodeWithContentDescription("Settings").performClick()
+        text("Read French aloud").assertIsOn()
+        for (blocking in listOf(false, true)) {
+            text("Block Instagram and YouTube").press()
+            back()
+            assertEquals(blocking, exists("lock-status"))
+            rule.onNodeWithContentDescription("Settings").performClick()
+        }
+        picture("settings")
+        text("Read French aloud").press()
+        text("Read French aloud").assertIsOff()
+        text("Tatoeba").performScrollTo()
+        picture("settings-end")
+        launch()
+        assertTrue(!model.readsAloud && model.blockingOn)
+        tag("setup").press()
+        text("Set up blocking").assertExists()
+        picture("setup")
+    }
+
+    @Test fun practiceDoesNotUnlock() {
+        launch()
+        tag("skills").press()
+        text("Your skills").assertExists()
+        picture("no-skills-yet")
+        back()
+        open("vocabulary")
+        start("Practice")
+        finishSession()
+        picture("practice-finished")
+        text("Done").performClick()
+        back()
+        expectStatus("locked")
+        assertNull(model.unlock)
+    }
+
+    @Test fun levelAndTenseControls() {
+        launch()
+        rule.onNodeWithContentDescription("Level B1").press()
+        open("verbs")
+        text("Level B1").assertExists()
+        picture("verbs")
+        text("New session").press()
+        tag("name").performTextInput("Imparfait")
+        for (kind in listOf("ER", "IR")) tag("kind-$kind").press()
+        picture("editor-groups")
+        text("Match my level (B1)").press()
+        picture("editor-tenses")
+        for (tense in Tense.entries) if (tense.level <= Level.B1 && tense != Tense.IMPERFECT) tag("tense-${tense.key}").press()
+        text("Save").performClick()
+
+        start("Imparfait")
+        for (number in 1..3) {
+            tag("instruction").assertTextContains("Imparfait")
+            // Only the group that was left on.
+            tag("verb-group").assertTextContains("group 3", substring = true)
+            answer(wrongly = number == 1)
+            assertTrue("after a miss and after a hit", exists("present-reference"))
+            if (number < 3) picture("conjugation-$number")
+            if (number == 2) {
+                val conditional = tag("every-${Tense.CONDITIONAL.key}")
+                fun length() = conditional.fetchSemanticsNode().config[SemanticsProperties.Text].size
+                val short = length()
+                conditional.press()
+                assertTrue("all persons are listed", length() > short)
+                picture("every-tense")
+            }
+            text("Continue").performClick()
+        }
+        text("Leave").performClick()
+        picture("sessions")
+
+        // The présent can be switched off.
+        rule.onNodeWithContentDescription("Edit Imparfait").press()
+        text("Show conjugations").press()
+        text("Off").performClick()
+        tag("strictness").press()
+        picture("strictness")
+        text("Strict").performClick()
+        text("Save").performClick()
+        assertEquals(true, model.sessionTypes.first { it.name == "Imparfait" }.checking.strictAccents)
+        start("Imparfait")
+        answer()
+        assertTrue(!exists("present-reference") && !exists("every-tense"))
+        text("Continue").performClick()
+        text("Leave").performClick()
+
+        // The level and the new session are still there after a restart.
+        launch()
+        rule.onNodeWithContentDescription("Level B1").assertIsSelected()
+        open("verbs")
+        rule.onNodeWithContentDescription("Edit Imparfait").press()
+        text("Delete session").press()
+        text("Delete").performClick()
+        assertTrue(!exists("session-Imparfait") && exists("session-Conjugations"))
+    }
+
+    @Test fun weakSpotsAreFoundAndPractised() {
+        launch()
+        open("nouns")
+        start("Le or la?")
+        // Miss six words, each once: a missed word keeps coming back until it is answered.
+        val missed = mutableSetOf<String>()
+        while (missed.size < 6) {
+            if (missed.add(model.session!!.current!!.id)) text("I don't know").performClick() else answer()
+            text("Continue").performClick()
+        }
+        text("Leave").performClick()
+        back()
+        tag("skills").press()
+        text("Needs work").assertExists()
+        assertTrue(model.skills.standing("Nouns: Gender").name == "WEAK")
+        picture("skills")
+        text("Practise my weak spots").performClick()
+        answer()
+    }
+
+    @Test fun speakerNeverGivesTheAnswerAway() {
+        set("blockingOn", false)
+        launch()
+        open("sentences")
+        start("Into French")
+        assertTrue(!exists("speak"))
+        answer()
+        assertTrue(exists("speak"))
+        text("Continue").performClick()
+        text("Leave").performClick()
+        start("Into English")
+        assertTrue("the French is already on screen", exists("speak"))
+        picture("speaker-question")
+    }
+
+    @Test fun mixedSession() {
+        set("level", "A2")
+        launch()
+        open("mixed")
+        picture("mixed")
+        start("A bit of everything")
+        finishSession()
+        text("10 of 10").assertExists()
+    }
+
+    @Test fun cognateHostsWaitForTheAnswer() {
+        launch()
+        open("cognates")
+        picture("cognates")
+        start("Cognates and faux amis")
+        picture("cognate-question")
+        answer()
+        picture("cognate-answer")
+    }
+
+    @Test fun sortingWords() {
+        launch()
+        tag("sort").press()
+        picture("sort")
+        fun word() = tag("word").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
+        // One swipe each way, then the buttons.
+        val first = word()
+        tag("sort-card").performTouchInput { swipeRight() }
+        text("This time: 1 known, 0 to learn").assertExists()
+        val second = word()
+        assertNotEquals(first, second)
+        tag("sort-card").performTouchInput { swipeLeft() }
+        text("This time: 1 known, 1 to learn").assertExists()
+        rule.onNodeWithContentDescription("Undo").performClick()
+        text("This time: 1 known, 0 to learn").assertExists()
+        assertEquals("the last word comes back", second, word())
+        for (count in 2..8) {
+            text("I know it").performClick()
+            text("This time: $count known, 0 to learn").assertExists()
+        }
+        tag("sort-level").assertTextContains("You know most of these, so here come A2 words too")
+        picture("sort-harder")
+
+        // The list shows them all, and any can be undone.
+        tag("known-words").performClick()
+        picture("known-words")
+        rule.onNode(hasClickLabel("Undo $second")).performClick()
+        text(second).assertDoesNotExist()
+        back()
+        tag("known-words").assertTextContains("7 marked as known")
+        launch()
+        tag("sort").assertTextContains("7 marked as known")
+    }
+
+    /** Android's home screen refuses some kinds of view, and shows an error in their place. */
+    @Test fun widgetLoads() {
+        val short = WordDeck.Card("a", "ici", "here")
+        val long = WordDeck.Card("b", "la salle de bain", "bathroom")
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            RemoteViews(app.packageName, R.layout.word_widget).apply(app, FrameLayout(app))
+            for (theme in ThemeID.entries) {
+                model.useTheme(theme)
+                for ((width, height) in listOf(170 to 170, 150 to 270, 350 to 170, 350 to 80, 110 to 110)) {
+                    val picture = WidgetArt(app, width.toDouble(), height.toDouble()).draw(if (width == 170) short else long, isAwake = width != 350, showsTick = true)
+                    assertEquals(ceil(width * app.resources.displayMetrics.density).toInt(), picture.width)
+                    if (takesPictures) save(picture, "widget-$theme-$width-$height")
+                }
+            }
+        }
+    }
+
+    @Test fun wordOpensFromTheLockScreenWidget() {
+        launch(MainActivity.word(app, "word/le tapis"))
+        text("le tapis").assertExists()
+        picture("word-sheet")
+        text("I know this").performClick()
+        text("Keep showing me").assertDoesNotExist()
+        assertEquals(1, model.knownWords.size)
+    }
+
+    @Test fun switchingThemes() {
+        launch()
+        // Ends on Cyberpunk, so that the restart has something to remember.
+        for (id in listOf(ThemeID.MEDIEVAL, ThemeID.PARCHMENT, ThemeID.OLYMPUS, ThemeID.CYBERPUNK)) {
+            rule.onNodeWithContentDescription("Settings").performClick()
+            tag("themes").press()
+            tag("theme-$id").press()
+            tag("theme-$id").assertIsSelected()
+            picture("theme-$id-1")
+            text("Preview").performScrollTo()
+            text("Happy").press()
+            text("Another button").performScrollTo()
+            picture("theme-$id-2")
+            back()
+            back()
+            picture("theme-$id-3")
+            open("verbs")
+            start("Conjugations")
+            picture("theme-$id-4")
+            text("I don't know").performClick()
+            picture("theme-$id-5")
+            text("Continue").performClick()
+            text("Leave").performClick()
+            back()
+        }
+        launch()
+        assertEquals("Cyberpunk", com.frenchgate.app.art.Theme.look.name)
+    }
+
+    @Test fun blockedAppStartsTheChosenSession() {
+        launch(MainActivity.unlock(app))
+        tag("prompt").assertExists()
+        assertEquals(model.unlockType, model.session?.type)
+        text("I don't know").performClick()
+        // Coming here again carries on with the same session.
+        val before = model.session
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { model.startUnlockSession() }
+        assertEquals(before, model.session)
+        text("Continue").performClick()
+        finishSession()
+        text("Done").performClick()
+        // Once there is time left, it leads nowhere in particular.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { model.startUnlockSession() }
+        expectStatus("unlocked")
+    }
+
+    /** Every theme must be readable: 4.5 to 1 is the accepted minimum for text. */
+    @Test fun themesAreReadable() {
+        fun check(name: String, a: Color, b: Color) {
+            val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
+            assertTrue(name, (light + 0.05) / (dark + 0.05) >= 4.5)
+        }
+        for (look in ThemeID.entries.map(Look::named)) {
+            val backs = mapOf("background" to look.background, "backgroundEnd" to look.backgroundEnd, "panel" to look.panel)
+            val signals = mapOf("action" to look.action, "good" to look.good, "bad" to look.bad, "accent" to look.accent)
+            for ((name, color) in signals + mapOf("text" to look.text, "muted" to look.muted)) for ((place, back) in backs) check("${look.name}: $name on $place", color, back)
+            for ((name, color) in signals) check("${look.name}: onAction on $name", look.onAction, color)
+        }
+    }
+}

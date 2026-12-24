@@ -1,0 +1,390 @@
+package com.frenchgate.app
+
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.frenchgate.app.art.Look
+import com.frenchgate.app.art.Theme
+import com.frenchgate.app.art.ThemeID
+import com.frenchgate.core.AnswerRecord
+import com.frenchgate.core.Catalog
+import com.frenchgate.core.DeckBuilder
+import com.frenchgate.core.Entry
+import com.frenchgate.core.EntrySelector
+import com.frenchgate.core.Exercise
+import com.frenchgate.core.LearningProgress
+import com.frenchgate.core.Level
+import com.frenchgate.core.ReviewRecord
+import com.frenchgate.core.Section
+import com.frenchgate.core.Session
+import com.frenchgate.core.SessionType
+import com.frenchgate.core.SkillReport
+import com.frenchgate.core.Streak
+import com.frenchgate.core.Unlock
+import com.frenchgate.core.Verdict
+import com.frenchgate.core.WordMark
+import com.frenchgate.core.WordSorter
+import com.frenchgate.core.WordTurn
+import com.frenchgate.core.readJson
+import com.frenchgate.core.writeJson
+import kotlin.random.Random
+
+/** What the model needs from the phone, so that tests can do without. */
+interface Phone {
+    fun redrawWidgets() = Unit
+    /** Replaces any earlier notice, so earning more time moves it. `null` cancels it. */
+    fun scheduleTimeUpNotice(unlock: Unlock?) = Unit
+}
+
+/** Connects the rules in the core module to saved data and the screens. Used on the main thread only. */
+class AppModel(private val storage: Storage, private val phone: Phone, private val clock: () -> Long = System::currentTimeMillis) {
+    /** @property unlockedMinutes `null` when the session was practice only. */
+    data class Summary(val correct: Int, val total: Int, val missed: List<Exercise>, val section: Section, val unlockedMinutes: Int?)
+
+    private class Miss(val exercise: Exercise, val typed: String, val wasFirstTry: Boolean, val earlierRecord: ReviewRecord?, val answer: Long?)
+
+    private val settings = storage.settings
+    private val saved = storage.progress
+
+    var session by mutableStateOf(readJson<Session>(storage.sessionFile))
+        private set
+    /** Stays true after the last answer until the user has read the feedback. */
+    var isInSession by mutableStateOf(false)
+        private set
+    var summary by mutableStateOf<Summary?>(null)
+        private set
+    var unlock by mutableStateOf<Unlock?>(null)
+        private set
+    private var records by mutableStateOf(saved.reviews())
+    var marks by mutableStateOf(saved.marks())
+        private set
+    var progress by mutableStateOf(LearningProgress(emptyList(), 0))
+        private set
+    /** A word opened from a widget on the lock screen. */
+    var openedWord by mutableStateOf<Entry?>(null)
+    /** The word just missed was marked as known, and no longer is. */
+    var returnedToPractice by mutableStateOf(false)
+        private set
+    /** Answers the user has added with "I was right", newest first. */
+    var ownAnswers by mutableStateOf(saved.ownAnswers())
+        private set
+    var streak by mutableStateOf(0)
+        private set
+    var skills by mutableStateOf(SkillReport())
+        private set
+    var sessionTypes by mutableStateOf(saved.sessionTypes())
+        private set
+    private var chosenUnlockType by mutableStateOf(settings.getString(UNLOCK_TYPE, null))
+    private var lastMiss by mutableStateOf<Miss?>(null)
+    var errorMessage by mutableStateOf<String?>(null)
+
+    private var blockingState by mutableStateOf(settings.getBoolean(BLOCKING, true))
+    /** When off, French Gate is purely a learning app and never blocks anything. */
+    var blockingOn
+        get() = blockingState
+        set(on) {
+            blockingState = on
+            settings.edit().putBoolean(BLOCKING, on).apply()
+            updateTimeUpNotice()
+        }
+
+    private var noticeState by mutableStateOf(settings.getBoolean(NOTICE, false))
+    var timeUpNoticeOn
+        get() = noticeState
+        set(on) {
+            noticeState = on
+            settings.edit().putBoolean(NOTICE, on).apply()
+            updateTimeUpNotice()
+        }
+
+    private var readsState by mutableStateOf(settings.getBoolean(READS, true))
+    /** On unless the user turns it off; the speaker button is always there. */
+    var readsAloud
+        get() = readsState
+        set(on) {
+            readsState = on
+            settings.edit().putBoolean(READS, on).apply()
+        }
+
+    private var levelState by mutableStateOf(Level.named(settings.getString(LEVEL, null) ?: "") ?: Level.A1)
+    /** The difficulty of the whole app. */
+    var level
+        get() = levelState
+        set(new) {
+            if (new == levelState) return
+            levelState = new
+            settings.edit().putString(LEVEL, new.name).apply()
+            // An unfinished session was built for the old level.
+            discardSession()
+            updateWidget()
+        }
+
+    init {
+        Theme.look = Look.saved(settings.getString(THEME, null))
+        refresh()
+    }
+
+    /** Call whenever the app comes to the front. */
+    fun refresh() {
+        val now = clock()
+        unlock = storage.gate.currentUnlock()
+        takeOverWidgetMarks()
+        // Words marked as known are counted on their own.
+        progress = LearningProgress(records.filterKeys { marks[it]?.isKnown != true }.values, now)
+        updateWidget()
+        skills = SkillReport(saved.recentAnswers())
+        streak = Streak.length(saved.studyDays(), now)
+    }
+
+    /** Gives the widget new words when the old ones no longer fit. */
+    private fun updateWidget() {
+        val now = clock()
+        val deck = DeckBuilder.refreshed(storage.widget.deck, level, records, marks, now, Random) ?: return
+        // The widget is an extra, so a failure here is not worth interrupting the user for.
+        runCatching {
+            storage.widget.save(deck)
+            storage.widget.save(WordTurn(since = now))
+        }
+        phone.redrawWidgets()
+    }
+
+    // Theme
+
+    fun useTheme(id: ThemeID) {
+        Theme.look = Look.named(id)
+        settings.edit().putString(THEME, id.name).apply()
+        phone.redrawWidgets()
+    }
+
+    // Words marked as known
+
+    val knownWords: List<Entry>
+        get() = marks.entries.filter { it.value.isKnown }.sortedWith(compareByDescending<Map.Entry<String, WordMark>> { it.value.date }.thenByDescending { it.key })
+            .mapNotNull { Catalog.wordToKnow(it.key) }
+
+    /** Where the word sort is now; the widget uses the same level. */
+    val sortLevel get() = WordSorter.level(level, marks)
+
+    fun nextWordToSort(): Entry? = WordSorter.next(sortLevel, marks, records, Random)
+
+    fun mark(id: String, isKnown: Boolean) = save { setMark(id, WordMark(isKnown, clock())) }
+
+    /** Back to normal practice, as if it had never been marked. */
+    fun removeMark(id: String) = save { setMark(id, null) }
+
+    fun openWord(id: String?) {
+        openedWord = id?.let(Catalog::wordToKnow)
+    }
+
+    private fun setMark(id: String, mark: WordMark?) {
+        if (marks[id] == mark) return
+        saved.save(id, mark)
+        marks = if (mark == null) marks - id else marks + (id to mark)
+    }
+
+    /** "I know this" on the widget waits in its own file, so that it works at once, even while the app is closed. */
+    private fun takeOverWidgetMarks() {
+        val waiting = storage.widget.known
+        if (waiting.isEmpty()) return
+        if (save { waiting.forEach { (id, date) -> if (Catalog.wordToKnow(id) != null) setMark(id, WordMark(true, date)) } }) storage.widget.clearKnown()
+    }
+
+    private fun updateTimeUpNotice() = phone.scheduleTimeUpNotice(if (timeUpNoticeOn && blockingOn) unlock else null)
+
+    // Session types
+
+    val unlockTypes get() = sessionTypes.filter { it.unlocksApps }
+    /** The session used when a blocked app sends the user here. */
+    val unlockType get() = unlockTypes.firstOrNull { it.id == chosenUnlockType } ?: unlockTypes.firstOrNull()
+
+    fun types(section: Section) = sessionTypes.filter { it.section == section }
+
+    fun useForUnlocking(id: String) {
+        chosenUnlockType = id
+        settings.edit().putString(UNLOCK_TYPE, id).apply()
+    }
+
+    /** How many different exercises a session can draw on at the current level. */
+    fun exerciseCount(type: SessionType) = Catalog.entries(type, level).size
+
+    fun saveType(type: SessionType) {
+        save { save(type) }
+        sessionTypes = saved.sessionTypes()
+    }
+
+    fun deleteType(id: String) {
+        save { deleteType(id) }
+        if (session?.type?.id == id) discardSession()
+        sessionTypes = saved.sessionTypes()
+    }
+
+    // Running a session
+
+    fun canResume(type: SessionType) = session?.let { it.type == type && it.canResume(clock()) } ?: false
+
+    /** Resumes this session if it was left within the last 10 minutes, or begins a new one. */
+    fun startSession(type: SessionType) {
+        summary = null
+        lastMiss = null
+        returnedToPractice = false
+        if (!canResume(type)) {
+            val entries = EntrySelector.select(type.wordCount, Catalog.entries(type, level), records, skills, type.focus, marks, clock(), Random)
+            if (entries.isEmpty()) {
+                errorMessage = "This session has no exercises at level $level. Edit it to include more."
+                return
+            }
+            session = Session.start(type, entries, clock(), Random)
+            saveSession()
+        }
+        isInSession = true
+    }
+
+    /** Where a blocked app sends the user. Carries on with a session that already earns time. */
+    fun startUnlockSession() {
+        refresh()
+        val now = clock()
+        if (!blockingOn || (unlock?.timeLeft(now) ?: 0) > 0) return
+        val current = session
+        if (current != null && current.type.unlocksApps && !current.isFinished && (isInSession || current.canResume(now))) {
+            summary = null
+            isInSession = true
+        } else {
+            unlockType?.let(::startSession) ?: run { errorMessage = "None of your sessions unlock your apps. Edit one and turn on unlocking." }
+        }
+    }
+
+    fun submit(answer: String): Verdict? {
+        val current = session ?: return null
+        val exercise = current.current ?: return null
+        val now = clock()
+        val isFirstTry = exercise.id !in current.answeredIDs
+        val (next, verdict) = current.submit(answer, Catalog.words, ownAnswers(exercise), now) ?: return null
+        val earlier = records[exercise.id]
+        returnedToPractice = false
+        var row: Long? = null
+        if (isFirstTry) save {
+            setRecord(exercise.id, ReviewRecord.updated(earlier, verdict.isCorrect, now))
+            val mark = WordMark.updated(marks[exercise.id], verdict.isCorrect, now)
+            returnedToPractice = mark == null && exercise.id in marks
+            setMark(exercise.id, mark)
+            row = add(AnswerRecord(exercise.id, now, verdict.isCorrect))
+        }
+        lastMiss = if (verdict.isCorrect) null else Miss(exercise, answer, isFirstTry, earlier, row)
+        advance(next)
+        return verdict
+    }
+
+    /** No list holds every correct translation, so the user can overrule the app on a sentence. */
+    val canOverrule get() = lastMiss?.exercise?.isSentence == true && session != null
+
+    fun overruleLastMiss() {
+        val miss = lastMiss?.takeIf { canOverrule } ?: return
+        val current = session ?: return
+        val text = miss.typed.trim().split(Regex("\\s+")).joinToString(" ")
+        save {
+            if (miss.wasFirstTry) setRecord(miss.exercise.id, ReviewRecord.updated(miss.earlierRecord, true, clock()))
+            miss.answer?.let(::countAsRight)
+            if (text.isNotEmpty() && text !in ownAnswers(miss.exercise)) addOwnAnswer(miss.exercise, text)
+        }
+        ownAnswers = saved.ownAnswers()
+        lastMiss = null
+        advance(current.acceptingLastMiss(miss.exercise, miss.wasFirstTry))
+    }
+
+    fun ownAnswers(exercise: Exercise): List<String> =
+        ownAnswers.filter { it.exerciseID == exercise.id && it.language == exercise.answerLanguage }.map { it.text }
+
+    fun removeOwnAnswer(answer: OwnAnswer) {
+        save { remove(answer) }
+        ownAnswers = saved.ownAnswers()
+    }
+
+    private fun advance(next: Session) {
+        session = next
+        saveSession()
+        // Unlock straight away, so closing the app on the last answer cannot lose it.
+        if (next.isFinished) finishSession()
+    }
+
+    /** Called once the user has read the feedback on the last answer. */
+    fun closeSession() {
+        if (session?.isFinished == true) finishSession() // Saving the unlock failed; try again.
+        if (summary != null) isInSession = false
+    }
+
+    /** Leaving early earns nothing, but the session can be resumed for 10 minutes. */
+    fun leaveSession() {
+        isInSession = false
+        session = session?.left(clock())
+        saveSession()
+        refresh()
+    }
+
+    fun wentToBackground() {
+        updateWidget()
+        if (!isInSession || session?.isFinished != false) return
+        session = session?.left(clock())
+        saveSession()
+    }
+
+    fun returnedToFront() {
+        if (isInSession && session?.let { !it.isFinished && !it.canResume(clock()) } == true) isInSession = false
+        refresh()
+    }
+
+    /** Unlocks only if every exercise is done. The unlock is saved before this returns. */
+    private fun finishSession() {
+        val finished = session?.takeIf { it.isFinished } ?: return
+        val now = clock()
+        val earnsTime = blockingOn && finished.type.unlocksApps
+        if (earnsTime) {
+            unlock = runCatching { storage.gate.unlock(finished.type.unlockMinutes, now) }.getOrElse {
+                errorMessage = "The unlock could not be saved. Please try again."
+                return
+            }
+            updateTimeUpNotice()
+        }
+        save { addStudyDay(Streak.dayKey(now)) }
+        summary = Summary(finished.firstTryCorrect, finished.total, finished.missed, finished.type.section, if (earnsTime) finished.type.unlockMinutes else null)
+        discardSession()
+        refresh()
+    }
+
+    fun closeSummary() {
+        summary = null
+    }
+
+    // Saving
+
+    private fun setRecord(id: String, record: ReviewRecord) {
+        saved.save(id, record)
+        records = records + (id to record)
+    }
+
+    /** Saves all of it or none of it, and tells the user if that failed. */
+    private fun save(work: Progress.() -> Unit): Boolean = runCatching { saved.change(work) }.onFailure {
+        Log.e("FrenchGate", "Saving failed", it)
+        errorMessage = "Your progress could not be saved."
+        records = saved.reviews()
+        marks = saved.marks()
+    }.isSuccess
+
+    private fun saveSession() {
+        session?.let { runCatching { writeJson(storage.sessionFile, it) } }
+    }
+
+    private fun discardSession() {
+        session = null
+        storage.sessionFile.delete()
+    }
+
+    companion object {
+        const val BLOCKING = "blockingOn"
+        private const val NOTICE = "timeUpNotice"
+        private const val READS = "readAnswersAloud"
+        private const val THEME = "theme"
+        private const val LEVEL = "level"
+        private const val UNLOCK_TYPE = "unlockSessionType"
+    }
+}

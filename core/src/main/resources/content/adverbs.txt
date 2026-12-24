@@ -1,0 +1,38 @@
+# Common adverbs
+A1 | bien | well
+A1 | mal | badly
+A1 | beaucoup | a lot / much / many
+A1 | peu | little / not much
+A1 | trop | too much / too / too many
+A1 | assez | enough / quite
+A1 | aussi | also / too (as well) / as well
+A1 | vite | quickly / fast
+A1 | parfois / quelquefois | sometimes
+A1 | là-bas | over there
+A2 | déjà | already
+A2 | encore | still / again / yet
+A2 | bientôt | soon
+A2 | tôt | early
+A2 | tard | late
+A2 | presque | almost / nearly
+A2 | surtout | especially / above all
+A2 | ensemble | together
+A2 | d'habitude | usually
+A2 | partout | everywhere
+A2 | enfin | finally / at last
+A2 | plutôt | rather
+B1 | ailleurs | elsewhere / somewhere else
+B1 | autrefois / jadis | in the past / formerly
+B1 | désormais / dorénavant | from now on
+B1 | auparavant | beforehand / previously
+B1 | environ | about (roughly) / approximately / around
+B1 | sans doute | probably / no doubt | Sans doute usually means "probably". For certainty, say sans aucun doute.
+B1 | soudain / tout à coup | suddenly
+B2 | d'ailleurs | besides / by the way
+B2 | notamment | in particular / notably
+B2 | quasiment | practically / almost entirely
+B2 | volontiers | gladly / willingly
+B2 | tant | so much / so many
+C1 | dûment | duly
+C1 | sciemment | knowingly
+C1 | naguère | not long ago

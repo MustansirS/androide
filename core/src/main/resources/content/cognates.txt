@@ -1,0 +1,74 @@
+# Cognates
+A1 | la table | table
+A1 | l'animal | animal
+A1 | le restaurant | restaurant
+A1 | important | important
+A1 | la musique | music
+A1 | la famille | family
+A1 | différent | different
+A1 | l'hôtel | hotel
+A1 | possible | possible
+A1 | le problème | problem
+A2 | la nation | nation
+A2 | dangereux | dangerous | -eux in French is often -ous in English.
+A2 | la liberté | liberty / freedom | -té in French is often -ty in English.
+A2 | la qualité | quality | -té in French is often -ty in English.
+A2 | délicieux | delicious
+A2 | nécessaire | necessary | -aire in French is often -ary in English.
+A2 | l'université | university
+A2 | la forêt | forest | The circumflex often marks a lost s.
+A2 | l'île | island / isle | The circumflex often marks a lost s.
+A2 | visiter | to visit
+B1 | le développement | development
+B1 | la responsabilité | responsibility
+B1 | encourager | to encourage
+B1 | l'environnement | environment
+B1 | analyser | to analyse / to analyze
+B1 | étrange | strange | Initial é often matches an English s.
+B1 | l'épice | spice | Initial é often matches an English s.
+B2 | la conséquence | consequence
+B2 | rigoureux | rigorous
+B2 | l'efficacité | efficiency / effectiveness
+B2 | simultanément | simultaneously
+C1 | exhaustif | exhaustive
+C1 | corroborer | to corroborate
+# Faux amis
+A1 | la librairie | bookshop / bookstore | Not "library", which is la bibliothèque.
+A1 | le collège | middle school / secondary school | Not "college", which is l'université.
+A1 | la journée | day (the whole day) | Not "journey", which is le voyage.
+A1 | la monnaie | change (coins) / currency | Not "money", which is l'argent.
+A1 | rester | to stay | Not "to rest", which is se reposer.
+A1 | grand | big / tall | Not "grand", which is grandiose.
+A2 | actuellement | currently / at the moment / at present | Not "actually", which is en fait.
+A2 | assister à | to attend | Not "to assist", which is aider.
+A2 | la cave | cellar | Not "cave", which is la grotte.
+A2 | la chance | luck | Not "chance" in the sense of an opportunity, which is l'occasion.
+A2 | demander | to ask / to ask for | Not "to demand", which is exiger.
+A2 | attendre | to wait / to wait for | Not "to attend", which is assister à.
+A2 | blessé | injured / wounded / hurt | Not "blessed", which is béni.
+A2 | la location | rental / renting | Not "location", which is l'endroit.
+A2 | sympathique | nice / friendly / likeable | Not "sympathetic", which is compatissant.
+A2 | la lecture | reading | Not "lecture", which is la conférence or le cours.
+A2 | passer un examen | to take an exam / to sit an exam | Not "to pass an exam", which is réussir un examen.
+B1 | éventuellement | possibly | Not "eventually", which is finalement.
+B1 | sensible | sensitive | Not "sensible", which is raisonnable.
+B1 | décevoir | to disappoint | Not "to deceive", which is tromper.
+B1 | la déception | disappointment | Not "deception", which is la tromperie.
+B1 | le préservatif | condom | Not "preservative", which is le conservateur.
+B1 | large | wide / broad | Not "large", which is grand.
+B1 | l'histoire | story / history | One French word for both.
+B1 | la formation | training | Often not "formation".
+B1 | quitter | to leave (a person or place) / to leave | Not "to quit" a habit, which is arrêter.
+B1 | supporter | to put up with / to bear / to stand | Not usually "to support", which is soutenir.
+B2 | prétendre | to claim | Not "to pretend", which is faire semblant.
+B2 | achever | to finish / to complete | Not "to achieve", which is accomplir or réussir.
+B2 | l'issue | exit / way out / outcome | Not usually "issue", which is le problème.
+B2 | ignorer | to not know / to be unaware of | Usually not "to ignore", which is ne pas tenir compte de.
+B2 | le préjudice | harm / damage | Not "prejudice", which is le préjugé.
+B2 | la phrase | sentence | Not "phrase", which is l'expression.
+B2 | l'agenda | diary (for appointments) / planner | Not a meeting's agenda, which is l'ordre du jour.
+B2 | le stage | internship / training course | Not a theatre stage, which is la scène.
+C1 | versatile | fickle / changeable | Not "versatile", which is polyvalent.
+C1 | l'évidence | obviousness / obvious fact | Not legal "evidence", which is la preuve.
+C1 | le procès | trial | Not "process", which is le processus.
+C1 | résumer | to summarise / to summarize / to sum up | Not "to resume", which is reprendre.

@@ -1,0 +1,65 @@
+package com.frenchgate.app
+
+import android.app.Application
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.frenchgate.app.art.ThemeID
+import com.frenchgate.app.art.ThemePack
+import com.frenchgate.app.widget.WordWidget
+import com.frenchgate.core.Catalog
+import com.frenchgate.core.Unlock
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.thread
+
+class App : Application() {
+    var storage = lazy { Storage(this) }
+        private set
+    private var lazyModel = lazy { makeModel() }
+    /** Made when a screen or widget first needs it; checking the lock does not. */
+    val model get() = lazyModel.value
+    val speaker by lazy { Speaker(this) }
+
+    private fun makeModel() = AppModel(storage.value, object : Phone {
+        override fun redrawWidgets() = WordWidget.redraw(this@App)
+        override fun scheduleTimeUpNotice(unlock: Unlock?) = TimeUpNotice.schedule(this@App, unlock)
+    }).also {
+        // Reads all content ahead of time, so the first exercise does not have to wait for it.
+        thread(priority = Thread.MIN_PRIORITY) { Catalog.warmUp() }
+    }
+
+    /** Each app test gets its own empty storage. */
+    fun useTestStorage(name: String) {
+        storage = lazy { Storage(this, name) }
+        lazyModel = lazy { makeModel() }
+    }
+
+    fun isLocked() = storage.value.settings.getBoolean(AppModel.BLOCKING, true) && !storage.value.gate.isUnlocked(System.currentTimeMillis())
+
+    /** Called when the user leaves the Themes screen, because Android may take a moment to redraw its home screen. */
+    fun matchIconToTheme() {
+        val wanted = ThemePack.current.icon
+        val icons = ThemeID.entries.map { ThemePack.named(it).icon }
+        // The new one first, so the app is never without an icon.
+        for (icon in listOf(wanted) + (icons - wanted)) {
+            val name = ComponentName(packageName, "com.frenchgate.app.$icon")
+            val state = if (icon == wanted) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            if (packageManager.getComponentEnabledSetting(name) != state) packageManager.setComponentEnabledSetting(name, state, PackageManager.DONT_KILL_APP)
+        }
+    }
+
+    private val pictures = ConcurrentHashMap<String, Bitmap>()
+
+    /** One of the pictures in res/drawable-nodpi. */
+    fun picture(name: String): Bitmap = pictures.getOrPut(name) { BitmapFactory.decodeResource(resources, PICTURES.getValue(name)) }
+
+    private companion object {
+        val PICTURES = mapOf(
+            "aphrodite" to R.drawable.aphrodite, "apollo" to R.drawable.apollo, "ares" to R.drawable.ares, "hephaestus" to R.drawable.hephaestus,
+            "hercules" to R.drawable.hercules, "hermes" to R.drawable.hermes, "medusa" to R.drawable.medusa, "olive_tree" to R.drawable.olive_tree,
+            "olympus" to R.drawable.olympus, "owl" to R.drawable.owl, "parthenon" to R.drawable.parthenon, "pegasus" to R.drawable.pegasus,
+            "perseus" to R.drawable.perseus, "poseidon" to R.drawable.poseidon, "socrates" to R.drawable.socrates,
+        )
+    }
+}

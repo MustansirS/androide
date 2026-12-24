@@ -1,0 +1,31 @@
+# Forming adverbs :: Turn the adjective into an adverb
+A2 | lent → ___ | slow → slowly | lentement | Feminine form + ment: lente, lentement.
+A2 | facile → ___ | easy → easily | facilement
+A2 | heureux → ___ | happy → happily, luckily | heureusement | heureuse, heureusement
+A2 | rapide → ___ | quick → quickly | rapidement
+A2 | vrai → ___ | true → truly, really | vraiment | After a vowel, add ment to the masculine.
+A2 | seul → ___ | only → only | seulement
+B1 | doux → ___ | soft → softly, gently | doucement | douce, doucement
+B1 | sérieux → ___ | serious → seriously | sérieusement
+B1 | récent → ___ | recent → recently | récemment | -ent becomes -emment.
+B1 | constant → ___ | constant → constantly | constamment | -ant becomes -amment.
+B1 | évident → ___ | obvious → obviously | évidemment
+B1 | gentil → ___ | kind → kindly | gentiment | Irregular.
+B1 | bon → ___ | good → well | bien | Irregular.
+B1 | mauvais → ___ | bad → badly | mal | Irregular.
+B1 | poli → ___ | polite → politely | poliment
+B2 | précis → ___ | precise → precisely | précisément | Irregular: é before ment.
+B2 | énorme → ___ | enormous → enormously | énormément | Irregular: é before ment.
+B2 | profond → ___ | deep → deeply | profondément | Irregular: é before ment.
+B2 | bref → ___ | brief → briefly | brièvement | Irregular.
+C1 | gai → ___ | cheerful → cheerfully | gaiement / gaîment
+C1 | assidu → ___ | diligent → diligently | assidûment / assidument
+# Placement :: Rewrite the sentence with the adverb in brackets
+A1 | Je mange. (bien) | I eat well. | Je mange bien.
+A1 | Il travaille. (beaucoup) | He works a lot. | Il travaille beaucoup.
+A2 | J'ai mangé. (bien) | I ate well. | J'ai bien mangé. | Short adverbs go between the auxiliary and the participle.
+A2 | Elle a fini. (déjà) | She has already finished. | Elle a déjà fini.
+A2 | Nous avons dormi. (mal) | We slept badly. | Nous avons mal dormi.
+B1 | Il a parlé. (lentement) | He spoke slowly. | Il a parlé lentement. | Longer -ment adverbs usually follow the participle.
+B1 | Je vais partir. (bientôt) | I am going to leave soon. | Je vais bientôt partir. / Je vais partir bientôt.
+B1 | Tu as compris ? (vraiment) | Did you really understand? | Tu as vraiment compris ?

@@ -1,0 +1,80 @@
+A1 | maison | f | house / home
+A1 | livre | m | book
+A1 | voiture | f | car / automobile
+A1 | ami | m | friend (male)
+A1 | école | f | school
+A1 | stylo | m | pen
+A1 | sac | m | bag
+A1 | téléphone | m | phone / telephone
+A1 | ville | f | city / town
+A1 | pays | m | country (nation)
+A1 | chien | m | dog
+A1 | chat | m | cat
+A1 | fille | f | girl / daughter
+A1 | fils | m | son
+A1 | eau | f | water
+A1 | bureau | m | office / desk
+A1 | gâteau | m | cake
+A1 | cadeau | m | gift / present
+A1 | cheval | m | horse
+A1 | animal | m | animal
+A1 | nez | m | nose
+A1 | bras | m | arm
+A1 | main | f | hand
+A1 | nuit | f | night
+A1 | problème | m | problem
+A1 | musée | m | museum
+A2 | journal | m | newspaper / diary
+A2 | hôpital | m | hospital
+A2 | oiseau | m | bird
+A2 | château | m | castle
+A2 | jeu | m | game
+A2 | cheveu | m | hair (a single one)
+A2 | œil | m | eye | yeux
+A2 | prix | m | price
+A2 | voix | f | voice
+A2 | dent | f | tooth
+A2 | plage | f | beach
+A2 | voyage | m | trip / journey
+A2 | fromage | m | cheese
+A2 | image | f | picture / image
+A2 | santé | f | health
+A2 | été | m | summer
+A2 | arbre | m | tree
+A2 | fleur | f | flower
+A2 | bateau | m | boat
+A2 | genou | m | knee | genoux
+A2 | bijou | m | jewel / piece of jewellery / piece of jewelry | bijoux
+B1 | travail | m | work / job | travaux
+B1 | conseil | m | advice / piece of advice
+B1 | détail | m | detail
+B1 | festival | m | festival | festivals
+B1 | pneu | m | tyre / tire | pneus
+B1 | choix | m | choice
+B1 | manque | m | lack
+B1 | silence | m | silence
+B1 | expérience | f | experience / experiment
+B1 | liberté | f | freedom / liberty
+B1 | comportement | m | behaviour / behavior
+B1 | connaissance | f | knowledge / acquaintance
+B1 | paysage | m | landscape / scenery
+B1 | réseau | m | network
+B1 | caillou | m | pebble | cailloux
+B2 | vitrail | m | stained-glass window | vitraux
+B2 | carnaval | m | carnival | carnavals
+B2 | enjeu | m | what is at stake / issue
+B2 | bilan | m | assessment / outcome
+B2 | squelette | m | skeleton
+B2 | espèce | f | species
+B2 | musique | f | music
+B2 | phénomène | m | phenomenon
+B2 | hypothèse | f | hypothesis
+B2 | atout | m | asset / advantage
+B2 | fléau | m | scourge / plague
+B2 | seuil | m | threshold
+C1 | pétale | m | petal
+C1 | éloge | m | praise
+C1 | apogée | m | peak (highest point) / height (highest point)
+C1 | oasis | f | oasis
+C1 | aléa | m | hazard / uncertainty
+C1 | corail | m | coral | coraux

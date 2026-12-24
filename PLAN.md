@@ -1,0 +1,37 @@
+# French Gate for Android: plan
+
+Our shared reference for the Android app. What every section, level and setting does is described in `pomme/PLAN.md` and is the same here.
+Status: `[x]` built and tested in an emulator, `[ ]` not done.
+
+## The same as on the iPhone
+- [x] All levels, sections, sessions, exercises, accepted answers and checking rules. The exercises and answers were compared with the iPhone's, about 278,000 lines: identical, apart from the order of nine participles
+- [x] Skills, reviews, streak, known words, word sort, "I was right", verb groups, tense tables
+- [x] The four themes with all characters, moving pictures, mascots and an app icon each
+- [x] French read aloud, on by default
+
+## Different from the iPhone
+
+| | iPhone | Android |
+|---|---|---|
+| Blocking | A Shortcuts automation, when an app opens | An accessibility service, when an app opens, and also when time runs out while you are using it |
+| Which apps | Instagram, YouTube | Also Instagram Lite and ReVanced's YouTube. The list is in `BlockedApp.kt`, `gate_service.xml` and the manifest |
+| Voice | Built in | From a speech app. The app explains this if there is no French voice |
+| Widget | Lock Screen and Home Screen | Home screen, with a tick. Also offered to lock screens that take widgets |
+| Fonts | Apple's | Free ones that look similar, with licences in `app/src/main/assets/licences` |
+| Expiry | Install again every 7 days | Never expires |
+
+## Limits
+- Websites and other YouTube apps, such as NewPipe, are not blocked.
+- If time runs out while a video plays untouched, the gate may only close at the next touch.
+- **Force stop** in Android's app settings turns the service off. The home screen then says so, and it must be switched on again.
+- Only apps in the same user profile are blocked.
+- Progress isn't shared between the two phones.
+
+## Tested
+- [x] Emulators with Android 10 and Android 17
+- [x] Blocking, unlocking and running out of time, with stand-in apps that carry the names of Instagram and YouTube
+- [x] Time-up notice, home screen widget (tap, tick, new word after ten minutes), icon change with each theme
+- [ ] On the Pixel with GrapheneOS: blocking the real apps, a French voice, the widget on the lock screen, smoothness
+
+## Later
+The open points in `pomme/PLAN.md` (own word lists, multiple choice, backup, listening) apply here too. A change to the content must be made in both apps: `core/src/main` here, `FrenchGateCore` there.

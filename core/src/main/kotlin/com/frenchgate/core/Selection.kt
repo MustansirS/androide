@@ -1,0 +1,148 @@
+package com.frenchgate.core
+
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.random.Random
+
+object EntrySelector {
+    /**
+     * Shares the session between due reviews, weak skills and new material, as `focus` says.
+     * If one of them runs short, the others fill its places, then the least recently seen.
+     * Words the user marked as known stay out, except for one check question now and then,
+     * or when nothing else is left.
+     * The chosen entries come back in random order. A small pool gives a shorter session.
+     */
+    fun select(
+        count: Int, entries: List<Entry>, records: Map<String, ReviewRecord>, skills: SkillReport = SkillReport(),
+        focus: SessionType.Focus = SessionType.Focus.BALANCED, marks: Map<String, WordMark> = emptyMap(), now: Long, random: Random,
+    ): List<Entry> {
+        val everything = entries.distinctBy { it.id }
+        val (marked, pool) = everything.partition { marks[it.id]?.isKnown == true }
+        val known = marked.sortedBy { marks.getValue(it.id).checkDue }
+        val checks = known.filter { marks.getValue(it.id).checkDue <= now }
+
+        val (seen, unseen) = pool.partition { it.id in records }
+        fun record(entry: Entry) = records.getValue(entry.id)
+        val due = seen.filter { record(it).due <= now }.sortedBy { record(it).due }
+        val early = seen.filter { record(it).due > now }.sortedBy { record(it).lastSeen }
+
+        // Weak skills take turns, weakest first. Fresh examples come before ones already seen.
+        val weak = roundRobin(skills.skills(SkillScore.Standing.WEAK).map { (skill) ->
+            inOrder(unseen.filter { skill in it.skills }, random) + early.filter { skill in it.skills }
+        })
+        // What is already strong can wait: its reviews keep it alive.
+        val (strong, other) = unseen.partition { entry -> entry.skills.firstOrNull()?.let { skills.standing(it) == SkillScore.Standing.STRONG } ?: false }
+        val new = inOrder(other, random) + inOrder(strong, random)
+
+        val chosen = mutableListOf<Entry>()
+        val taken = mutableSetOf<String>()
+        fun take(limit: Int, source: List<Entry>) {
+            var left = minOf(limit, count - chosen.size)
+            for (entry in source) {
+                if (left <= 0) return
+                if (!taken.add(entry.id)) continue
+                chosen += entry
+                left--
+            }
+        }
+        val dueShare = ceil(count * focus.due).toInt()
+        val weakShare = ceil(count * focus.weak).toInt()
+        take(1, checks)
+        take(dueShare, due)
+        take(weakShare, weak)
+        take(count - dueShare - weakShare, new)
+        for (source in listOf(due, weak, new, early, known)) take(count, source)
+        return chosen.shuffled(random)
+    }
+
+    /**
+     * The highest level first, taking turns between sections and strands,
+     * so 5,000 conjugations cannot crowd out 80 participles.
+     */
+    private fun inOrder(entries: List<Entry>, random: Random): List<Entry> =
+        takeTurns(entries.groupBy { it.section }.values.map { section ->
+            section.groupBy { it.level ?: Level.C2 }.toSortedMap(reverseOrder()).values.flatMap { level ->
+                takeTurns(level.groupBy { it.strand }.values.map { it.shuffled(random) }, random)
+            }
+        }, random)
+
+    private fun takeTurns(groups: List<List<Entry>>, random: Random) = roundRobin(groups.shuffled(random))
+
+    private fun roundRobin(groups: List<List<Entry>>): List<Entry> =
+        (0 until (groups.maxOfOrNull { it.size } ?: 0)).flatMap { turn -> groups.mapNotNull { it.getOrNull(turn) } }
+}
+
+/** Offers words to sort into known and not known. */
+object WordSorter {
+    /** How many answers at a level decide whether it is too easy, and how many of them count as most or few. */
+    private const val WINDOW = 8
+    private const val MOST = 6
+    private const val FEW = 2
+
+    /** The level to show now: the user's own, then harder while they know most words, and back down if they know few. */
+    fun level(start: Level, marks: Map<String, WordMark>): Level {
+        class Answer(val level: Level, val id: String, val mark: WordMark)
+        val answers = marks.mapNotNull { (id, mark) -> Catalog.wordToKnow(id)?.level?.let { Answer(it, id, mark) } }
+            .sortedWith(compareBy({ it.mark.date }, { it.id }))
+        val top = Catalog.levels.last()
+        var level = minOf(start, top)
+        var recent = emptyList<Boolean>()
+        for (answer in answers) {
+            if (answer.level != level) continue
+            recent = (recent + answer.mark.isKnown).takeLast(WINDOW)
+            if (recent.size < WINDOW) continue
+            val known = recent.count { it }
+            if (known >= MOST && level < top) {
+                level = Level.entries[level.ordinal + 1]
+                recent = emptyList()
+            } else if (known <= FEW && level > start) {
+                level = Level.entries[level.ordinal - 1]
+                recent = emptyList()
+            }
+        }
+        return level
+    }
+
+    /**
+     * A word not yet sorted or practised. Every second one comes from the easier levels, while they last.
+     * When a level runs out, harder words come first, then easier ones.
+     */
+    fun next(level: Level, marks: Map<String, WordMark>, records: Map<String, ReviewRecord>, random: Random): Entry? {
+        val left = Catalog.wordsToSort.filter { it.id !in marks && it.id !in records }.groupBy { it.level ?: Level.A1 }
+        val easier = left.filterKeys { it < level }.values.flatten()
+        if (marks.size % 2 != 0 && easier.isNotEmpty()) return easier.random(random)
+        val (above, below) = left.keys.sorted().partition { it >= level }
+        return (above + below.reversed()).firstOrNull()?.let { left.getValue(it).random(random) }
+    }
+}
+
+/** Picks words for the widget that the user doesn't know well yet. */
+object DeckBuilder {
+    internal const val SIZE = 40
+
+    /**
+     * A new deck, or `null` if the old one still fits: same level, made today, with nothing learned or marked since.
+     * @param level the user's own. The deck goes above it once they know most of its words.
+     */
+    fun refreshed(old: WordDeck?, level: Level, records: Map<String, ReviewRecord>, marks: Map<String, WordMark> = emptyMap(), now: Long, random: Random): WordDeck? {
+        val current = WordSorter.level(level, marks)
+        fun isDone(id: String) = records[id]?.isLearned == true || marks[id]?.isKnown == true
+        if (old != null && old.cards.isNotEmpty() && old.level == current.rank && abs(now - old.made) < DAY && old.cards.none { isDone(it.id) } &&
+            marks.none { (id, mark) -> !mark.isKnown && mark.date > old.made && old.cards.none { it.id == id } }) return null
+
+        val words = Catalog.wordsToKnow
+        fun Entry.fits() = (this.level ?: Level.A1) <= current
+        // Practised but shaky, the least known first; then what the user said they don't know;
+        // then never seen, from the highest level down.
+        val shaky = words.filter { !isDone(it.id) && it.id in records && (it.fits() || it.id in marks) }.shuffled(random).sortedBy { records.getValue(it.id).step }
+        val unknown = Catalog.wordsToSort.filter { marks[it.id]?.isKnown == false && it.id !in records }.shuffled(random)
+        val unseen = words.filter { it.fits() && it.id !in marks && it.id !in records }.shuffled(random).sortedByDescending { it.level ?: Level.A1 }
+        val fresh = unknown + unseen
+        val sure = shaky.take(maxOf(SIZE / 2, SIZE - fresh.size))
+        // Someone who knows every word still gets a widget.
+        val chosen = (sure + fresh.take((SIZE - sure.size).coerceAtLeast(0))).ifEmpty { words.shuffled(random).take(SIZE) }
+        return WordDeck(chosen.shuffled(random).map {
+            WordDeck.Card(it.id, it.answers(Language.FRENCH)[0], it.answers(Language.ENGLISH).take(2).joinToString(" / "))
+        }, current.rank, now)
+    }
+}

@@ -1,0 +1,149 @@
+package com.frenchgate.core
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class VerbOptions(
+    val practice: Set<Practice> = setOf(Practice.CONJUGATIONS),
+    /** `null` follows the user's level. A chosen set wins over the level. */
+    val tenses: Set<Tense>? = null,
+    val kinds: Set<Verb.Kind> = Verb.Kind.entries.toSet(),
+    val presentReference: PresentReference = PresentReference.ALL_PERSONS,
+) {
+    @Serializable
+    enum class Practice(val title: String, val level: Level) {
+        INFINITIVES("Infinitives", Level.A1), PAST_PARTICIPLES("Past participles", Level.A2),
+        PRESENT_PARTICIPLES("Present participles", Level.B1), CONJUGATIONS("Conjugations", Level.A1),
+    }
+
+    /** How much of the verb to show once a conjugation has been answered. */
+    @Serializable
+    enum class PresentReference(val title: String) { ALL_PERSONS("All persons"), SAME_PERSON("Same person"), OFF("Off") }
+
+    fun activeTenses(level: Level): List<Tense> = Tense.entries.filter { tenses?.contains(it) ?: (it.level <= level) }
+}
+
+object VerbCatalog {
+    /** `*` marks verbs that use être in compound tenses. Reflexive verbs always do. */
+    val verbs: List<Verb> = run {
+        var level = Level.A1
+        val seen = mutableMapOf<Level, StringBuilder>()
+        for (line in Content.text("verbs.txt").pieces('\n')) {
+            if (line.startsWith("# ")) level = ContentParser.level(line.drop(2)) else seen.getOrPut(level) { StringBuilder() }.appendLine(line)
+        }
+        seen.flatMap { (level, text) ->
+            PasteParser.parse(text.toString()).mapNotNull { it.word }.map {
+                val name = it.french[0]
+                Verb(name.replace("*", ""), it.english, level, name.endsWith("*"))
+            }
+        }
+    }
+
+    private val byInfinitive = verbs.associateBy { it.infinitive }
+
+    /** The verb a question is about, or `null` for anything but a verb question. */
+    fun verb(exerciseID: String): Verb? {
+        val parts = exerciseID.pieces('/')
+        return if (parts.size >= 3 && parts[0] == "verb") byInfinitive[parts[1]] else null
+    }
+
+    /** How many verbs these options draw on. */
+    fun verbCount(options: VerbOptions, level: Level) = verbs.count { it.level <= level && it.belongs(options.kinds) }
+
+    /** Read from the id, because there are far too many conjugations to list them all. */
+    internal fun skills(exerciseID: String): List<String> {
+        val parts = exerciseID.pieces('/')
+        val verb = parts.getOrNull(1)?.let { byInfinitive[it] }
+        if (parts.size < 3 || verb == null) return emptyList()
+        return when (parts[2]) {
+            "meaning" -> listOf("Verb meanings")
+            "past-participle" -> listOf("Past participles", verb.kind.skill)
+            "present-participle" -> listOf("Present participles", verb.kind.skill)
+            else -> {
+                val tense = Tense.of(parts[2]) ?: return emptyList()
+                val choosesEtre = tense.auxiliaryTense != null && verb.usesEtre && !verb.isReflexive
+                listOf(tense.title, verb.kind.skill) + (if (choosesEtre) listOf("Verbs with être") else emptyList())
+            }
+        }
+    }
+
+    /** @property isAsked the person the question asked for. */
+    data class Form(val text: String, val isAsked: Boolean)
+
+    /**
+     * @property forms singular then plural. The impératif has three, and a verb like "falloir" has one.
+     * @property isAsked the tense the question asked for.
+     */
+    data class TenseTable(val tense: Tense, val forms: List<Form>, val isAsked: Boolean) {
+        val asked get() = forms.firstOrNull { it.isAsked }
+        val isImperative get() = tense == Tense.IMPERATIVE
+    }
+
+    /** The verb of a conjugation exercise in every tense, in the order they are learned. Empty for other exercises. */
+    fun tables(exercise: Exercise): List<TenseTable> {
+        val parts = exercise.id.pieces('/')
+        if (parts.size != 4 || parts[0] != "verb") return emptyList()
+        val askedTense = Tense.of(parts[2]) ?: return emptyList()
+        val asked = Pronoun.entries.firstOrNull { it.text == parts[3] } ?: return emptyList()
+        val verb = byInfinitive[parts[1]] ?: return emptyList()
+        return Tense.entries.mapNotNull { tense ->
+            val forms = listOf(Pronoun.JE, Pronoun.TU, Pronoun.IL, Pronoun.NOUS, Pronoun.VOUS, Pronoun.ILS).mapNotNull { usual ->
+                val isAsked = usual.row == asked.row
+                verb.conjugate(tense, if (isAsked) asked else usual)?.let { Form(it.shown, isAsked) }
+            }
+            if (forms.isEmpty()) null else TenseTable(tense, forms, tense == askedTense)
+        }
+    }
+
+    internal fun entries(options: VerbOptions, level: Level): List<Entry> {
+        val tenses = options.activeTenses(level)
+        return verbs.filter { it.level <= level && it.belongs(options.kinds) }.flatMap { verb ->
+            buildList {
+                if (VerbOptions.Practice.INFINITIVES in options.practice) add(infinitive(verb))
+                if (VerbOptions.Practice.PAST_PARTICIPLES in options.practice) add(participle(verb, "past", verb.pastParticiple, Level.A2))
+                val present = verb.presentParticiple
+                if (VerbOptions.Practice.PRESENT_PARTICIPLES in options.practice && present != null) add(participle(verb, "present", present, Level.B1))
+                if (VerbOptions.Practice.CONJUGATIONS in options.practice) for (tense in tenses) addAll(conjugations(verb, tense, options.tenses != null))
+            }
+        }
+    }
+
+    internal fun infinitive(verb: Verb): Entry {
+        val id = "verb/${verb.infinitive}/meaning"
+        return Entry(id, Section.VERBS, "Infinitives", verb.level, Entry.Content.Translation(listOf(verb.infinitive), verb.english, false), skills = skills(id))
+    }
+
+    private fun participle(verb: Verb, name: String, form: String, level: Level): Entry {
+        val id = "verb/${verb.infinitive}/$name-participle"
+        // A participle on its own is given without the reflexive pronoun: lavé, not "se lavé".
+        val shown = if (name == "present" && verb.isReflexive) Verb.join("se", form) else form
+        return Entry(id, Section.VERBS, "${name.firstUpper()} participles", maxOf(verb.level, level), Entry.Content.Drill(Exercise(
+            id = id, instruction = "Give the $name participle", prompt = verb.infinitive, detail = verb.english.joinToString(" / "),
+            answer = shown, accepted = listOf(shown, form).distinct(), answerLanguage = Language.FRENCH, precision = precision(form, verb),
+        )), skills = skills(id))
+    }
+
+    private fun conjugations(verb: Verb, tense: Tense, tenseIsChosen: Boolean): List<Entry> {
+        // Il and elle only differ when the participle agrees. Otherwise pick one per verb and tense, for variety.
+        val agrees = tense.auxiliaryTense != null && verb.usesEtre
+        val pick = (verb.infinitive + tense.key).sumOf { it.code }
+        val third = if (agrees) listOf(Pronoun.IL, Pronoun.ELLE, Pronoun.ILS, Pronoun.ELLES)
+        else listOf(listOf(Pronoun.IL, Pronoun.ELLE, Pronoun.ON)[pick % 3], listOf(Pronoun.ILS, Pronoun.ELLES)[pick % 2])
+        val pronouns = if (verb.forms.isImpersonal) listOf(Pronoun.IL) else listOf(Pronoun.JE, Pronoun.TU, Pronoun.NOUS, Pronoun.VOUS) + third
+
+        return pronouns.mapNotNull { pronoun ->
+            val form = verb.conjugate(tense, pronoun) ?: return@mapNotNull null
+            val id = "verb/${verb.infinitive}/${tense.key}/${pronoun.text}"
+            Entry(id, Section.VERBS, tense.title, if (tenseIsChosen) verb.level else maxOf(verb.level, tense.level), Entry.Content.Drill(Exercise(
+                id = id, instruction = tense.title, prompt = "${pronoun.text} + ${verb.infinitive}", detail = verb.english.joinToString(" / "),
+                answer = form.shown, accepted = form.accepted, answerLanguage = Language.FRENCH, precision = precision(form.accepted.last(), verb),
+            )), skills = skills(id))
+        }
+    }
+
+    private fun precision(answer: String, verb: Verb): Exercise.Precision {
+        val last = answer.pieces(' ', '\'').lastOrNull() ?: answer
+        val plain = fold(last)
+        return if (plain != last && plain in verb.allForms) Exercise.Precision.ACCENTS else Exercise.Precision.FORM
+    }
+}

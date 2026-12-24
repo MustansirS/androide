@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the blocked apps, also listed in BlockedApp.kt and the manifest, and without any access to what is in them. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled|typeViewClicked"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/gate_service"
+    android:isAccessibilityTool="false"
+    android:notificationTimeout="200"
+    android:packageNames="com.instagram.android,com.instagram.lite,com.google.android.youtube,app.revanced.android.youtube"
+    android:settingsActivity="com.frenchgate.app.MainActivity" />

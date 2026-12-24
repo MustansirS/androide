@@ -1,0 +1,48 @@
+être | suis es est sommes êtes sont | ser | été | f:u | sois sois soit soyons soyez soient
+avoir | ai as a avons avez ont | aur | eu | e:u | aie aies ait ayons ayez aient
+aller | vais vas va allons allez vont | ir | allé | all:a | aille ailles aille allions alliez aillent
+faire | fais fais fait faisons faites font | fer | fait | f:i | fasse fasses fasse fassions fassiez fassent
+dire | dis dis dit disons dites disent | dir | dit | d:i
+pouvoir | peux peux peut pouvons pouvez peuvent | pourr | pu | p:u | puisse puisses puisse puissions puissiez puissent
+vouloir | veux veux veut voulons voulez veulent | voudr | voulu | voul:u | veuille veuilles veuille voulions vouliez veuillent
+devoir | dois dois doit devons devez doivent | devr | dû | d:u
+savoir | sais sais sait savons savez savent | saur | su | s:u | sache saches sache sachions sachiez sachent
+valoir | vaux vaux vaut valons valez valent | vaudr | valu | val:u | vaille vailles vaille valions valiez vaillent
+venir | viens viens vient venons venez viennent | viendr | venu | v:in
+tenir | tiens tiens tient tenons tenez tiennent | tiendr | tenu | t:in
+prendre | prends prends prend prenons prenez prennent | prendr | pris | pr:i
+mettre | mets mets met mettons mettez mettent | mettr | mis | m:i
+battre | bats bats bat battons battez battent | battr | battu | batt:i
+voir | vois vois voit voyons voyez voient | verr | vu | v:i
+croire | crois crois croit croyons croyez croient | croir | cru | cr:u
+boire | bois bois boit buvons buvez boivent | boir | bu | b:u
+lire | lis lis lit lisons lisez lisent | lir | lu | l:u
+écrire | écris écris écrit écrivons écrivez écrivent | écrir | écrit | écriv:i
+vivre | vis vis vit vivons vivez vivent | vivr | vécu | véc:u
+suivre | suis suis suit suivons suivez suivent | suivr | suivi | suiv:i
+connaître | connais connais connaît connaissons connaissez connaissent | connaîtr | connu | conn:u
+naître | nais nais naît naissons naissez naissent | naîtr | né | naqu:i
+partir | pars pars part partons partez partent | partir | parti | part:i
+sortir | sors sors sort sortons sortez sortent | sortir | sorti | sort:i
+dormir | dors dors dort dormons dormez dorment | dormir | dormi | dorm:i
+servir | sers sers sert servons servez servent | servir | servi | serv:i
+sentir | sens sens sent sentons sentez sentent | sentir | senti | sent:i
+mentir | mens mens ment mentons mentez mentent | mentir | menti | ment:i
+ouvrir | ouvre ouvres ouvre ouvrons ouvrez ouvrent | ouvrir | ouvert | ouvr:i
+offrir | offre offres offre offrons offrez offrent | offrir | offert | offr:i
+courir | cours cours court courons courez courent | courr | couru | cour:u
+mourir | meurs meurs meurt mourons mourez meurent | mourr | mort | mour:u
+recevoir | reçois reçois reçoit recevons recevez reçoivent | recevr | reçu | reç:u
+conduire | conduis conduis conduit conduisons conduisez conduisent | conduir | conduit | conduis:i
+construire | construis construis construit construisons construisez construisent | construir | construit | construis:i
+traduire | traduis traduis traduit traduisons traduisez traduisent | traduir | traduit | traduis:i
+craindre | crains crains craint craignons craignez craignent | craindr | craint | craign:i
+peindre | peins peins peint peignons peignez peignent | peindr | peint | peign:i
+plaindre | plains plains plaint plaignons plaignez plaignent | plaindr | plaint | plaign:i
+joindre | joins joins joint joignons joignez joignent | joindr | joint | joign:i
+rire | ris ris rit rions riez rient | rir | ri | r:i
+plaire | plais plais plaît plaisons plaisez plaisent | plair | plu | pl:u
+asseoir | assieds assieds assied asseyons asseyez asseyent | assiér | assis | ass:i
+convaincre | convaincs convaincs convainc convainquons convainquez convainquent | convaincr | convaincu | convainqu:i
+résoudre | résous résous résout résolvons résolvez résolvent | résoudr | résolu | résol:u
+acquérir | acquiers acquiers acquiert acquérons acquérez acquièrent | acquerr | acquis | acqu:i
