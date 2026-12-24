@@ -126,6 +126,30 @@ class WordTest {
         assertNull(WordMark.updated(null, false, later))
     }
 
+    @Test fun kindsOfWord() {
+        for ((french, expected) in listOf(
+            "la maison" to WordKind.NOUNS, "l'école" to WordKind.NOUNS, "manger" to WordKind.VERBS, "se garer" to WordKind.VERBS, "avoir faim" to WordKind.VERBS,
+            "cher" to WordKind.ADJECTIVES, "léger" to WordKind.ADJECTIVES, "bon marché" to WordKind.ADJECTIVES, "malade" to WordKind.ADJECTIVES,
+            "hier" to WordKind.OTHER, "au revoir" to WordKind.OTHER, "néanmoins" to WordKind.OTHER, "tout le monde" to WordKind.OTHER,
+        )) assertEquals(expected, Catalog.wordsToSort.first { it.answers(Language.FRENCH)[0] == french }.wordKind, french)
+    }
+
+    @Test fun knownWordTestAsksEachWordOfTheChosenKindsInTurn() {
+        val words = Catalog.wordsToSort
+        var marks = words.withIndex().associate { (index, word) -> word.id to WordMark(index % 2 == 0, NOW + index * SECOND) }
+        val kinds = setOf(WordKind.VERBS, WordKind.ADJECTIVES)
+        val type = KnownWordTest.type(kinds, 20, SessionType.Direction.MIXED)
+        assertTrue(type.testsKnownWords && !type.unlocksApps && !type.repeatMissedWords)
+        val chosen = KnownWordTest.entries(type, marks, Random)
+        assertEquals(20, chosen.size)
+        assertTrue(chosen.all { marks[it.id]!!.isKnown && it.wordKind in kinds })
+        // Those just asked wait until all the others have had a turn.
+        marks = marks + chosen.associate { it.id to WordMark.updated(marks[it.id], true, NOW + DAY)!! }
+        assertTrue(KnownWordTest.entries(type, marks, Random).none { it in chosen })
+        val few = mapOf(words[0].id to WordMark(true, NOW), words[1].id to WordMark(false, NOW))
+        assertEquals(listOf(words[0]), KnownWordTest.entries(KnownWordTest.type(emptySet(), 50, SessionType.Direction.MIXED), few, Random))
+    }
+
     @Test fun sortGetsHarderAndEasier() {
         val a2 = ids(Level.A2)
         fun level(start: Level, list: List<Pair<String, Boolean>>) = WordSorter.level(start, marks(list))

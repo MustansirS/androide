@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +46,11 @@ import com.frenchgate.app.AppModel
 import com.frenchgate.app.Speaker
 import com.frenchgate.app.art.Theme
 import com.frenchgate.core.Entry
+import com.frenchgate.core.KnownWordTest
 import com.frenchgate.core.Language
+import com.frenchgate.core.SessionType
+import com.frenchgate.core.WordKind
+import com.frenchgate.core.wordKind
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -122,7 +128,7 @@ fun SortScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, back: 
             GateButton("I don't", Modifier.weight(1f), isOutlined = true) { sort(false) }
             GateButton("I know it", Modifier.weight(1f)) { sort(true) }
         }
-        LinkRow("Words you know", "${model.knownWords.size} marked as known", Modifier.testTag("known-words")) { open(Screen.KnownWords) }
+        LinkRow("Words you know", if (model.knownWords.isEmpty()) "None marked yet" else "${model.knownWords.size} marked as known. Test yourself", Modifier.testTag("known-words")) { open(Screen.KnownWords) }
     }
 }
 
@@ -178,13 +184,45 @@ private val Entry.meaning get() = answers(Language.ENGLISH).take(2).joinToString
 /** Every word marked as known, newest first. */
 @Composable
 fun KnownWordsScreen(model: AppModel, back: () -> Unit) {
-    val words = model.knownWords
-    ListPage("Words you know", if (words.isEmpty()) "Words you mark as known are listed here."
+    val all = model.knownWords
+    // Empty means every kind.
+    var kinds by rememberSaveable { mutableStateOf(emptySet<WordKind>()) }
+    val words = if (kinds.isEmpty()) all else all.filter { it.wordKind in kinds }
+    ListPage("Words you know", if (all.isEmpty()) "Words you mark as known are listed here."
         else "These stay out of the widget and your sessions. Now and then one comes back as a check, and if you miss it, it returns to normal practice. Verbs you know are still conjugated.",
-        words, { it.id }, back) { word ->
+        words, { it.id }, back, if (all.isEmpty()) null else { { TestPanel(model, all, words.size, kinds) { kinds = it } } }) { word ->
         val french = word.answers(Language.FRENCH)[0]
         ListRow(french, word.meaning, "Undo") { model.removeMark(word.id) }
     }
+}
+
+/** Choosing a kind narrows down both the test and the list below it. */
+@Composable
+private fun TestPanel(model: AppModel, all: List<Entry>, chosen: Int, kinds: Set<WordKind>, choose: (Set<WordKind>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    var count by rememberSaveable { mutableStateOf(10) }
+    var direction by rememberSaveable { mutableStateOf(SessionType.Direction.ENGLISH_TO_FRENCH) }
+    val type = KnownWordTest.type(kinds, count, direction)
+    val size = minOf(count, chosen)
+    Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+        SectionLabel("Test yourself")
+        for (row in (listOf(null) + WordKind.entries).chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (kind in row) {
+                if (kind == null) ChoiceButton("All ${all.size}", kinds.isEmpty(), Modifier.weight(1f)) { choose(emptySet()) }
+                else ChoiceButton("${kind.title} ${all.count { it.wordKind == kind }}", kind in kinds, Modifier.weight(1f).testTag("kind-$kind")) { choose(if (kind in kinds) kinds - kind else kinds + kind) }
+            }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+        Column {
+            ChoiceRow("Questions", count, listOf(10, 20, 50).map { it to "Up to $it words" }) { count = it }
+            ChoiceRow("Translate", direction, listOf(
+                SessionType.Direction.ENGLISH_TO_FRENCH to "Into French", SessionType.Direction.FRENCH_TO_ENGLISH to "Into English", SessionType.Direction.MIXED to "Both ways",
+            )) { direction = it }
+        }
+        Caption("A word you miss is no longer marked as known, unless you choose to keep it.", align = TextAlign.Center)
+        GateButton(if (model.canResume(type)) "Resume the test" else if (chosen == 0) "No words of this kind" else "Test me on $size ${if (size == 1) "word" else "words"}",
+            Modifier.fillMaxWidth().testTag("start-test"), isEnabled = chosen > 0) { model.startSession(type) }
+    }
+    SectionLabel(if (chosen == 1) "1 word" else "$chosen words")
 }
 
 /** One word, opened by tapping a widget on the lock screen. */

@@ -67,15 +67,7 @@ fun HomeScreen(model: AppModel, isServiceOn: Boolean, open: (Screen) -> Unit) = 
 @Composable
 private fun LevelPicker(model: AppModel) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     for (level in Catalog.levels) {
-        val isChosen = level == model.level
-        val plate = PlateShape(7.dp)
-        Box(
-            Modifier.weight(1f).heightIn(min = 48.dp).selectable(isChosen, role = Role.RadioButton) { model.level = level }
-                .semantics { contentDescription = "Level $level" }
-                .background(if (isChosen) Theme.accent else Theme.panel, plate)
-                .border(1.5.dp, Theme.line.copy(alpha = if (isChosen) 0f else 0.55f), plate),
-            Alignment.Center,
-        ) { Text(level.name, style = Theme.heading, color = if (isChosen) Theme.onAction else Theme.text) }
+        ChoiceButton(level.name, level == model.level, Modifier.weight(1f).semantics { contentDescription = "Level $level" }) { model.level = level }
     }
 }
 

@@ -231,10 +231,11 @@ fun OwnAnswersScreen(model: AppModel, back: () -> Unit) {
 
 /** A long list, drawn only as far as it shows. */
 @Composable
-fun <T> ListPage(title: String, explanation: String, items: List<T>, key: (T) -> Any, back: () -> Unit, row: @Composable (T) -> Unit) = Page(back, scrolls = false) {
+fun <T> ListPage(title: String, explanation: String, items: List<T>, key: (T) -> Any, back: () -> Unit, header: (@Composable () -> Unit)? = null, row: @Composable (T) -> Unit) = Page(back, scrolls = false) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         item { PageTitle(title) }
         item { Caption(explanation, Modifier.padding(bottom = 8.dp), align = TextAlign.Center) }
+        header?.let { item { it() } }
         items(items, key) { Box(if (Motion.isStill) Modifier else Modifier.animateItem()) { row(it) } }
     }
 }

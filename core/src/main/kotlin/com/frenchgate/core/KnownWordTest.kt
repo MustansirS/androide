@@ -1,0 +1,44 @@
+package com.frenchgate.core
+
+import kotlin.random.Random
+
+/** The kinds of word one can sort, for choosing what to be tested on. */
+enum class WordKind(val title: String) { NOUNS("Nouns"), VERBS("Verbs"), ADJECTIVES("Adjectives"), OTHER("Other") }
+
+/** Topics whose single words are adjectives, once nouns and verbs are taken out, except for a few. */
+private val adjectiveTopics = setOf(
+    "Describing things", "Clothes and shopping", "Feelings", "Environment", "Relationships and character", "Ideas and arguments",
+    "Shades of meaning", "Body and health")
+private val longAdjectives = setOf("bon marché", "bien élevé")
+private val notAdjectives = setOf("davantage", "néanmoins", "d'emblée", "nonobstant")
+
+val Entry.wordKind: WordKind
+    get() {
+        val french = answers(Language.FRENCH)[0]
+        val words = french.pieces(' ')
+        return when {
+            section == Section.NOUNS || french.startsWith("l'") || words.size > 1 && words[0] in listOf("le", "la", "les", "un", "une", "des") -> WordKind.NOUNS
+            section == Section.VERBS || answers(Language.ENGLISH)[0].startsWith("to ") -> WordKind.VERBS
+            topic in adjectiveTopics && (words.size == 1 || french in longAdjectives) && french !in notAdjectives -> WordKind.ADJECTIVES
+            else -> WordKind.OTHER
+        }
+    }
+
+/** A test of words the user has marked as known. Each is asked once, and a miss takes the mark away. */
+object KnownWordTest {
+    internal const val ID = "0E9B3C52-61D4-4C0B-8E5E-7A4C2F6D1B90"
+
+    /** @param kinds which kinds to ask; empty means all of them. */
+    fun type(kinds: Set<WordKind>, count: Int, direction: SessionType.Direction) = SessionType(
+        ID, "Words you know", wordCount = count, direction = direction, repeatMissedWords = false, unlocksApps = false,
+        topics = if (kinds.isEmpty()) null else kinds.map { it.name }.toSet())
+
+    /** The words that have gone longest without a question come first, so that tests work through all of them. */
+    fun entries(type: SessionType, marks: Map<String, WordMark>, random: Random): List<Entry> =
+        marks.entries.filter { it.value.isKnown }.sortedWith(compareBy({ it.value.checkDue }, { it.key }))
+            .mapNotNull { Catalog.wordToKnow(it.key) }
+            .filter { type.topics?.contains(it.wordKind.name) ?: true }
+            .take(type.wordCount).shuffled(random)
+}
+
+val SessionType.testsKnownWords get() = id == KnownWordTest.ID
