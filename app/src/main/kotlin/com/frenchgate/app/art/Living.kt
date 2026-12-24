@@ -82,7 +82,7 @@ object Living {
             val x = (part * 1.4 - 0.2 + spot.first) * size.width
             val y = (spot.second + 0.05 * sin(time * 2 + i)) * size.height
             when (ThemePack.current.scene) {
-                Scene.Temple -> {
+                Scene.Temple, Scene.Passage -> {
                     // Gulls, gliding more than they flap.
                     val dip = 0.35 + 0.35 * sin(time * 5 + i)
                     val gull = outline { p ->
@@ -184,12 +184,13 @@ object CornerArt {
             Look.Frame.CIRCUITS -> circuits
             Look.Frame.MEANDER -> meander
             Look.Frame.ORBITS -> orbits
+            Look.Frame.STROKES -> strokes
         }
         for (right in listOf(false, true)) for (bottom in listOf(false, true)) {
             val c = context.copy()
             c.translateBy(if (right) size.width else 0.0, if (bottom) size.height else 0.0)
             c.scaleBy((if (right) -1 else 1) * corner / 100, (if (bottom) -1 else 1) * corner / 100)
-            c.stroke(ornament, look.line, StrokeStyle(100 / 48.0, RoundCap, RoundJoin))
+            c.stroke(ornament, look.line, StrokeStyle(100 / if (look.frame == Look.Frame.STROKES) 26.0 else 48.0, RoundCap, RoundJoin))
         }
     }
 
@@ -237,6 +238,18 @@ object CornerArt {
                 for (end in listOf(at(78.0, 21.0), at(56.0, 24.0))) p.addEllipse(Box(end.x - 3.4, end.y - 3.4, 6.8, 6.8))
             }
             p.addLines(listOf(Point(4.0, 16.0), Point(16.0, 4.0)))
+        }
+    }
+
+    /** Quick strokes of a brush that cross. */
+    private val strokes by lazy {
+        outline { p ->
+            bothArms(p) { at ->
+                p.move(at(0.0, 8.0))
+                p.addQuadCurve(at(94.0, 9.0), at(46.0, 6.0))
+                p.move(at(18.0, 19.0))
+                p.addQuadCurve(at(58.0, 19.0), at(38.0, 17.5))
+            }
         }
     }
 

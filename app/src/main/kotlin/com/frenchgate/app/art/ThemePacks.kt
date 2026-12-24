@@ -8,6 +8,7 @@ sealed interface Scene {
     data object City : Scene
     data object Temple : Scene
     data object Monolith : Scene
+    data object Passage : Scene
 
     /** Standing still. `openness` 0 is a lowered gate, 1 a raised one. */
     fun draw(context: Art, size: Extent, openness: Double) = when (this) {
@@ -15,6 +16,7 @@ sealed interface Scene {
         City -> CityArt.draw(context, size, openness)
         Temple -> TempleArt.draw(context, size, openness)
         Monolith -> MonolithArt.draw(context, size, openness)
+        Passage -> PassageArt.draw(context, size, openness)
     }
 }
 
@@ -50,9 +52,9 @@ class ThemePack(
         fun named(id: ThemeID) = when (id) {
             ThemeID.MEDIEVAL -> medieval
             ThemeID.CYBERPUNK -> cyberpunk
-            ThemeID.PARCHMENT -> parchment
             ThemeID.OLYMPUS -> olympus
             ThemeID.ECLIPSE -> eclipse
+            ThemeID.TRANSHUMANS -> transhumans
         }
 
         private val storybook = mapOf(
@@ -68,8 +70,6 @@ class ThemePack(
         )
 
         private val medieval = ThemePack(Scene.Castle(Palettes.moonlit), CastMember.KNIGHT, Palettes.storybook, "IconMedieval")
-
-        private val parchment = ThemePack(Scene.Castle(Palettes.sunlit), CastMember.KNIGHT, Palettes.storybook, "IconParchment")
 
         private val cyberpunk = ThemePack(Scene.City, CastMember.ROBOT, Palettes.neon, "IconCyberpunk", mapOf(
             Section.VOCABULARY to Host(CastMember.HACKER, "Un mot de passe de plus.", "One more password."),
@@ -106,6 +106,18 @@ class ThemePack(
             Section.SENTENCES to Host(CastMember.VOICE, "Écoute. Je ne suis que du son.", "Listen. I am nothing but sound."),
             Section.MIXED to Host(CastMember.MASCOT, "De tous les mondes à la fois.", "From every world at once."),
         ), CastMember.MIMIC_TRUE, CastMember.MIMIC_FALSE)
+
+        private val transhumans = ThemePack(Scene.Passage, CastMember.LOOKOUT, Palettes.storybook, "IconTranshumans", mapOf(
+            Section.VOCABULARY to Host(CastMember.READER, "Un livre de plus, mille mots de plus.", "One more book, a thousand more words."),
+            Section.VERBS to Host(CastMember.COURIER, "Toujours en mouvement !", "Always on the move!"),
+            Section.NOUNS to Host(CastMember.SHOPPER, "Le pain, la pomme, les poireaux.", "The bread, the apple, the leeks."),
+            Section.PREPOSITIONS to Host(CastMember.GARDENER, "Derrière les feuilles, devant toi.", "Behind the leaves, in front of you."),
+            Section.ADVERBS to Host(CastMember.SPRINTER, "Vite, encore plus vite !", "Fast, even faster!"),
+            Section.COGNATES to Host(CastMember.MASKED, "Un ami ? Regarde sous le masque.", "A friend? Look under the mask."),
+            Section.GRAMMAR to Host(CastMember.TINKERERS, "On démonte la phrase, puis on la remonte.", "We take the sentence apart, then put it back together."),
+            Section.SENTENCES to Host(CastMember.CALLER, "Allô ? Raconte-moi tout.", "Hello? Tell me everything."),
+            Section.MIXED to Host(CastMember.MASCOT, "Un peu de tout, sans atterrir !", "A bit of everything, without landing!"),
+        ), CastMember.FRIEND, CastMember.MASKED)
     }
 }
 
@@ -117,12 +129,6 @@ private object Palettes {
         backStone = listOf(rgb(0.36, 0.36, 0.62), rgb(0.52, 0.58, 0.80)), frontStone = listOf(rgb(0.27, 0.27, 0.52), rgb(0.42, 0.50, 0.70)),
         gateStone = listOf(rgb(0.45, 0.43, 0.70), rgb(0.60, 0.68, 0.84)), disc = listOf(rgb(1.0, 0.90, 0.86), rgb(0.93, 0.68, 0.70)),
         hill = listOf(rgb(0.33, 0.44, 0.46), rgb(0.20, 0.22, 0.42)), discMarks = rgb(0.86, 0.55, 0.62), light = rgb(0.98, 0.82, 0.77),
-    )
-
-    val sunlit = CastleColors(
-        backStone = listOf(rgb(0.80, 0.62, 0.50), rgb(0.90, 0.78, 0.62)), frontStone = listOf(rgb(0.66, 0.42, 0.36), rgb(0.84, 0.68, 0.52)),
-        gateStone = listOf(rgb(0.78, 0.58, 0.44), rgb(0.92, 0.80, 0.62)), disc = listOf(rgb(1.0, 0.93, 0.66), rgb(0.98, 0.76, 0.46)),
-        hill = listOf(rgb(0.55, 0.66, 0.38), rgb(0.40, 0.52, 0.30)), discMarks = rgb(0.98, 0.70, 0.40), light = rgb(1.0, 0.88, 0.52),
     )
 
     val storybook = CastColors(

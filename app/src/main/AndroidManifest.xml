@@ -55,17 +55,6 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".IconParchment"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/icon_parchment"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
             android:name=".IconOlympus"
             android:enabled="false"
             android:exported="true"
@@ -87,6 +76,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity-alias
+            android:name=".IconTranshumans"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_transhumans"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".GateService"
@@ -100,6 +100,13 @@
         </service>
 
         <receiver android:name=".TimeUpNotice" android:exported="false" />
+
+        <!-- An update may take away the icon in use; without this, the app would vanish from the home screen. -->
+        <receiver android:name=".AfterUpdate" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver android:name=".widget.WordWidget" android:exported="false" android:label="@string/widget_name">
             <intent-filter>

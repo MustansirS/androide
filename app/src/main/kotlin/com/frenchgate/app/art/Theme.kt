@@ -17,12 +17,12 @@ import com.frenchgate.app.R
  * The themes to choose from. To add one: a case here, a `Look` below and a `ThemePack` in ThemePacks.kt.
  * The compiler points out whatever is missing.
  */
-enum class ThemeID { MEDIEVAL, CYBERPUNK, PARCHMENT, OLYMPUS, ECLIPSE }
+enum class ThemeID { MEDIEVAL, CYBERPUNK, OLYMPUS, ECLIPSE, TRANSHUMANS }
 
 /** The fonts for headings, all free to use and share. Their licences are in assets/licences. */
 @OptIn(ExperimentalTextApi::class)
 enum class Lettering(val font: Int, val weight: Int?) {
-    BODONI(R.font.libre_bodoni, 700), BARLOW(R.font.barlow_condensed, null), CORMORANT(R.font.cormorant_garamond, 700), MARCELLUS(R.font.marcellus, null), JOST(R.font.jost, 500);
+    BODONI(R.font.libre_bodoni, 700), BARLOW(R.font.barlow_condensed, null), MARCELLUS(R.font.marcellus, null), JOST(R.font.jost, 500), JOST_BLACK(R.font.jost, 900);
 
     val family by lazy {
         FontFamily(
@@ -55,9 +55,11 @@ class Look(
     val mascot: Mascot,
     /** The moon or sun behind the widget's mascot, from top to bottom. */
     val disc: List<Color>,
+    /** The word picked out in an example, where `action` looks too much like the text. */
+    val highlight: Color = action,
 ) {
-    enum class Corners { SCOOPED, CUT, ROUND, NOTCHED }
-    enum class Frame { VINES, CIRCUITS, MEANDER, ORBITS }
+    enum class Corners { SCOOPED, CUT, ROUND, NOTCHED, BRUSHED }
+    enum class Frame { VINES, CIRCUITS, MEANDER, ORBITS, STROKES }
 
     private fun heading(size: Int) = TextStyle(fontFamily = display.family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.2).sp)
     val hero = heading(40)
@@ -73,9 +75,9 @@ class Look(
         fun named(id: ThemeID) = when (id) {
             ThemeID.MEDIEVAL -> medieval
             ThemeID.CYBERPUNK -> cyberpunk
-            ThemeID.PARCHMENT -> parchment
             ThemeID.OLYMPUS -> olympus
             ThemeID.ECLIPSE -> eclipse
+            ThemeID.TRANSHUMANS -> transhumans
         }
 
         /** Falls back to the first theme if the name is missing or from a newer version. */
@@ -103,17 +105,6 @@ class Look(
                                    glow = rgb(0.20, 0.96, 0.92), plug = rgb(1.0, 0.26, 0.66), outline = rgb(0.035, 0.020, 0.080))),
             disc = listOf(rgb(1.0, 0.80, 0.35), rgb(0.95, 0.20, 0.60)))
 
-        private val parchment = Look(
-            id = ThemeID.PARCHMENT, name = "Parchment", summary = "A light theme: the castle by day", isDark = false,
-            background = rgb(0.965, 0.930, 0.850), backgroundEnd = rgb(0.900, 0.835, 0.710),
-            panel = rgb(0.990, 0.970, 0.915), line = rgb(0.58, 0.45, 0.28), text = rgb(0.20, 0.14, 0.10), muted = rgb(0.40, 0.32, 0.25),
-            action = rgb(0.60, 0.15, 0.17), good = rgb(0.16, 0.40, 0.25), bad = rgb(0.67, 0.13, 0.10), accent = rgb(0.22, 0.32, 0.55),
-            onAction = rgb(0.995, 0.975, 0.930), ink = rgb(0.20, 0.13, 0.10),
-            display = Lettering.CORMORANT, bodyIsSerif = true, corners = Corners.ROUND, frame = Frame.VINES,
-            mascot = Mascot.Dragon(DragonArt.Palette(body = rgb(0.36, 0.56, 0.40), belly = rgb(0.80, 0.86, 0.60), wing = rgb(0.80, 0.42, 0.28), bone = rgb(0.62, 0.74, 0.46),
-                          eye = rgb(1.0, 0.86, 0.45), flame = rgb(0.93, 0.42, 0.18), flameCore = rgb(1.0, 0.84, 0.42), outline = rgb(0.20, 0.13, 0.10))),
-            disc = listOf(rgb(1.0, 0.90, 0.62), rgb(0.96, 0.70, 0.42)))
-
         private val olympus = Look(
             id = ThemeID.OLYMPUS, name = "Greek Myths", summary = "Gods and monsters by the Aegean", isDark = false,
             background = rgb(0.800, 0.900, 0.955), backgroundEnd = rgb(0.960, 0.930, 0.860),
@@ -132,6 +123,15 @@ class Look(
             display = Lettering.JOST, bodyIsSerif = false, corners = Corners.ROUND, frame = Frame.ORBITS,
             mascot = Mascot.Ray(RayArt.Palette(light = rgb(0.91, 0.93, 0.95), back = rgb(0.784, 1.0, 0.30), body = rgb(0.13, 0.155, 0.195), deep = rgb(0.03, 0.036, 0.046))),
             disc = listOf(rgb(0.80, 0.85, 0.92), rgb(0.30, 0.35, 0.44)))
+
+        private val transhumans = Look(
+            id = ThemeID.TRANSHUMANS, name = "Transhumans", summary = "Ink, paper and spare parts", isDark = false,
+            background = rgb(0.965, 0.949, 0.914), backgroundEnd = rgb(0.937, 0.906, 0.847),
+            panel = rgb(1.0, 0.998, 0.992), line = rgb(0.078, 0.071, 0.063), text = rgb(0.078, 0.071, 0.063), muted = rgb(0.35, 0.33, 0.30),
+            action = rgb(0.078, 0.071, 0.063), good = rgb(0.10, 0.42, 0.235), bad = rgb(0.725, 0.17, 0.08), accent = rgb(0.17, 0.31, 0.77),
+            onAction = rgb(0.995, 0.985, 0.960), ink = rgb(0.078, 0.071, 0.063),
+            display = Lettering.JOST_BLACK, bodyIsSerif = false, corners = Corners.BRUSHED, frame = Frame.STROKES,
+            mascot = Mascot.Robo, disc = listOf(rgb(1.0, 0.788, 0.157), rgb(1.0, 0.788, 0.157)), highlight = rgb(0.725, 0.17, 0.08))
     }
 }
 
@@ -143,9 +143,13 @@ object Theme {
     val backgroundEnd get() = look.backgroundEnd
     val panel get() = look.panel
     val line get() = look.line
+    /** Around panels. Ink doesn't fade. */
+    val edge get() = if (isBrushed) line else line.copy(alpha = 0.55f)
+    val isBrushed get() = look.corners == Look.Corners.BRUSHED
     val text get() = look.text
     val muted get() = look.muted
     val action get() = look.action
+    val highlight get() = look.highlight
     val good get() = look.good
     val bad get() = look.bad
     val accent get() = look.accent
