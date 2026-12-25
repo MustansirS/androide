@@ -34,13 +34,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.frenchgate.app.AppModel
 import com.frenchgate.app.Speaker
@@ -121,7 +124,6 @@ fun SortScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, back: 
                 Text("You've sorted every word there is.", style = Theme.body, color = Theme.muted)
             }
         }
-        history.lastOrNull()?.let { LastWord(it.first) }
         val known = history.count { it.second }
         // The card stays where it is when this gets shorter.
         Text(if (history.isEmpty()) "Swipe right if you know it, left if you don't. Stop whenever you like." else "This time: $known known, ${history.size - known} to learn",
@@ -134,14 +136,16 @@ fun SortScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, back: 
     }
 }
 
-/** The word just sorted, in a sentence. The shorter one, to leave room for the card. */
-@Composable
-private fun LastWord(word: Entry) {
-    val example = Examples.of(word.id).minByOrNull { it.french.length } ?: return
-    // Much the same height for every word, so that the card stays where it is.
-    Column(Modifier.fillMaxWidth().panel().heightIn(min = 72.dp), Arrangement.spacedBy(6.dp)) {
-        Caption("${word.answers(Language.FRENCH)[0]} = ${word.meaning}", Modifier.testTag("last-word"))
-        ExampleText(example)
+/** Makes everything smaller, rather than cutting it off, when there is too little height. */
+private fun Modifier.shrinkToFit() = layout { content, limits ->
+    val whole = content.measure(limits.copy(maxHeight = Constraints.Infinity))
+    val scale = if (whole.height > limits.maxHeight) limits.maxHeight.toFloat() / whole.height else 1f
+    layout(whole.width, minOf(whole.height, limits.maxHeight)) {
+        whole.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0.5f, 0f)
+        }
     }
 }
 
@@ -169,10 +173,14 @@ private fun Card(word: Entry, speaker: Speaker, offset: () -> Offset, drag: (Off
                     currentDrag(amount / density)
                 }
             }
-            .background(Theme.panel, PlateShape()).cornerFrame(72.dp).heightIn(min = 230.dp).padding(horizontal = 30.dp),
+            .background(Theme.panel, PlateShape()).cornerFrame(72.dp).heightIn(min = 270.dp).padding(horizontal = 30.dp),
         Alignment.Center,
     ) {
-        WordFace(word, speaker)
+        Column(Modifier.shrinkToFit(), horizontalAlignment = Alignment.CenterHorizontally) {
+            WordFace(word, speaker)
+            // The shorter one, so that the card fits on a small screen.
+            Examples.of(word.id).minByOrNull { it.french.length }?.let { ExampleText(it, Modifier.padding(bottom = 24.dp), TextAlign.Center) }
+        }
         for (isKnown in listOf(true, false)) Text(
             if (isKnown) "I know it" else "I don't",
             Modifier.align(if (isKnown) Alignment.TopStart else Alignment.TopEnd).padding(vertical = 14.dp)

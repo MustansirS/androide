@@ -165,13 +165,15 @@ fun GateButton(text: String, modifier: Modifier = Modifier, isOutlined: Boolean 
 
 /** A sentence with the word picked out, and its translation. */
 @Composable
-fun ExampleText(example: Example, modifier: Modifier = Modifier) = Column(modifier.testTag("example").semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
+fun ExampleText(example: Example, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) = Column(
+    modifier.testTag("example").semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp), if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start,
+) {
     Text(buildAnnotatedString {
         append(example.before)
         withStyle(SpanStyle(Theme.highlight)) { append(example.word) }
         append(example.after)
-    }, style = Theme.body, color = Theme.text)
-    Caption(example.english)
+    }, style = Theme.body, color = Theme.text, textAlign = align)
+    Caption(example.english, align = align)
 }
 
 /** One of several options side by side. */

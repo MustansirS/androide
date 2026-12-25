@@ -416,6 +416,8 @@ class AppTest {
     @Test fun sortingWords() {
         launch()
         tag("sort").press()
+        // The word in a sentence, on its card.
+        tag("example").assertExists()
         picture("sort")
         fun word() = tag("word").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
         // One swipe each way, then the buttons.
@@ -424,9 +426,9 @@ class AppTest {
         text("This time: 1 known, 0 to learn").assertExists()
         val second = word()
         assertNotEquals(first, second)
-        tag("last-word").assertTextContains("$first = ", substring = true)
+        // Only one: none for the word just sorted.
         tag("example").assertExists()
-        picture("sort-example")
+        picture("sort-next")
         tag("sort-card").performTouchInput { swipeLeft() }
         text("This time: 1 known, 1 to learn").assertExists()
         rule.onNodeWithContentDescription("Undo").performClick()
