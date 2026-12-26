@@ -9,6 +9,7 @@ sealed interface Scene {
     data object Temple : Scene
     data object Monolith : Scene
     data object Passage : Scene
+    data object NailedGate : Scene
 
     /** Standing still. `openness` 0 is a lowered gate, 1 a raised one. */
     fun draw(context: Art, size: Extent, openness: Double) = when (this) {
@@ -17,6 +18,7 @@ sealed interface Scene {
         Temple -> TempleArt.draw(context, size, openness)
         Monolith -> MonolithArt.draw(context, size, openness)
         Passage -> PassageArt.draw(context, size, openness)
+        NailedGate -> NailedGateArt.draw(context, size, openness)
     }
 }
 
@@ -55,6 +57,7 @@ class ThemePack(
             ThemeID.OLYMPUS -> olympus
             ThemeID.ECLIPSE -> eclipse
             ThemeID.TRANSHUMANS -> transhumans
+            ThemeID.CAT_KING -> catKing
         }
 
         private val storybook = mapOf(
@@ -118,6 +121,18 @@ class ThemePack(
             Section.SENTENCES to Host(CastMember.CALLER, "Allô ? Raconte-moi tout.", "Hello? Tell me everything."),
             Section.MIXED to Host(CastMember.MASCOT, "Un peu de tout, sans atterrir !", "A bit of everything, without landing!"),
         ), CastMember.FRIEND, CastMember.MASKED)
+
+        private val catKing = ThemePack(Scene.NailedGate, CastMember.NAIL_LORD, Palettes.storybook, "IconCatKing", mapOf(
+            Section.VOCABULARY to Host(CastMember.ASTRONOMER, "Chaque mot est une planète.", "Every word is a planet."),
+            Section.VERBS to Host(CastMember.ROOK, "Au travail ! Je creuse.", "To work! I'm digging."),
+            Section.NOUNS to Host(CastMember.WANDERER, "Le ou la ? Je reste de marbre.", "Le or la? I remain stony-faced."),
+            Section.PREPOSITIONS to Host(CastMember.DEVIL, "Dedans, dehors, en morceaux.", "Inside, outside, in pieces."),
+            Section.ADVERBS to Host(CastMember.ROCKETEER, "Vite ! Droit vers le ciel !", "Quick! Straight up to the sky!"),
+            Section.COGNATES to Host(CastMember.HARE, "Moi, un ami ? Bien sûr…", "Me, a friend? Of course…"),
+            Section.GRAMMAR to Host(CastMember.SHAMAN, "La grammaire, c'est de la magie.", "Grammar is magic."),
+            Section.SENTENCES to Host(CastMember.DREAMER, "J'ai rêvé d'une longue phrase.", "I dreamt of a long sentence."),
+            Section.MIXED to Host(CastMember.MASCOT, "Un peu de tout. Je suis un chat.", "A bit of everything. I'm a cat."),
+        ), CastMember.CAT_KING, CastMember.HARE)
     }
 }
 

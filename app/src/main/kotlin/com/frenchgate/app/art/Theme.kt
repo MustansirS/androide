@@ -17,12 +17,12 @@ import com.frenchgate.app.R
  * The themes to choose from. To add one: a case here, a `Look` below and a `ThemePack` in ThemePacks.kt.
  * The compiler points out whatever is missing.
  */
-enum class ThemeID { MEDIEVAL, CYBERPUNK, OLYMPUS, ECLIPSE, TRANSHUMANS }
+enum class ThemeID { MEDIEVAL, CYBERPUNK, OLYMPUS, ECLIPSE, TRANSHUMANS, CAT_KING }
 
 /** The fonts for headings, all free to use and share. Their licences are in assets/licences. */
 @OptIn(ExperimentalTextApi::class)
 enum class Lettering(val font: Int, val weight: Int?) {
-    BODONI(R.font.libre_bodoni, 700), BARLOW(R.font.barlow_condensed, null), MARCELLUS(R.font.marcellus, null), JOST(R.font.jost, 500), JOST_BLACK(R.font.jost, 900);
+    BODONI(R.font.libre_bodoni, 700), BARLOW(R.font.barlow_condensed, null), MARCELLUS(R.font.marcellus, null), JOST(R.font.jost, 500), JOST_BOLD(R.font.jost, 700), JOST_BLACK(R.font.jost, 900);
 
     val family by lazy {
         FontFamily(
@@ -59,7 +59,7 @@ class Look(
     val highlight: Color = action,
 ) {
     enum class Corners { SCOOPED, CUT, ROUND, NOTCHED, BRUSHED }
-    enum class Frame { VINES, CIRCUITS, MEANDER, ORBITS, STROKES }
+    enum class Frame { VINES, CIRCUITS, MEANDER, ORBITS, STROKES, NAILS }
 
     private fun heading(size: Int) = TextStyle(fontFamily = display.family, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.2).sp)
     val hero = heading(40)
@@ -78,6 +78,7 @@ class Look(
             ThemeID.OLYMPUS -> olympus
             ThemeID.ECLIPSE -> eclipse
             ThemeID.TRANSHUMANS -> transhumans
+            ThemeID.CAT_KING -> catKing
         }
 
         /** Falls back to the first theme if the name is missing or from a newer version. */
@@ -132,6 +133,15 @@ class Look(
             onAction = rgb(0.995, 0.985, 0.960), ink = rgb(0.078, 0.071, 0.063),
             display = Lettering.JOST_BLACK, bodyIsSerif = false, corners = Corners.BRUSHED, frame = Frame.STROKES,
             mascot = Mascot.Robo, disc = listOf(rgb(1.0, 0.788, 0.157), rgb(1.0, 0.788, 0.157)), highlight = rgb(0.725, 0.17, 0.08))
+
+        private val catKing = Look(
+            id = ThemeID.CAT_KING, name = "Cat King", summary = "A stolen crown and a gate nailed shut", isDark = true,
+            background = rgb(0.078, 0.031, 0.071), backgroundEnd = rgb(0.170, 0.055, 0.120),
+            panel = rgb(0.133, 0.055, 0.114), line = rgb(0.68, 0.27, 0.40), text = rgb(1.0, 0.925, 0.870), muted = rgb(0.83, 0.68, 0.69),
+            action = rgb(1.0, 0.76, 0.235), good = rgb(0.42, 0.88, 0.62), bad = rgb(1.0, 0.45, 0.41), accent = rgb(0.36, 0.82, 0.93),
+            onAction = rgb(0.133, 0.040, 0.090), ink = rgb(0.133, 0.040, 0.090),
+            display = Lettering.JOST_BOLD, bodyIsSerif = false, corners = Corners.ROUND, frame = Frame.NAILS,
+            mascot = Mascot.PlainCat, disc = listOf(rgb(1.0, 0.71, 0.18), rgb(1.0, 0.48, 0.17)))
     }
 }
 

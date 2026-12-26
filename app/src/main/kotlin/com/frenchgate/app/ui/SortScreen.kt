@@ -41,6 +41,8 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -54,6 +56,8 @@ import com.frenchgate.core.KnownWordTest
 import com.frenchgate.core.Language
 import com.frenchgate.core.SessionType
 import com.frenchgate.core.WordKind
+import com.frenchgate.core.WordList
+import com.frenchgate.core.facts
 import com.frenchgate.core.wordKind
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -202,27 +206,35 @@ private fun WordFace(word: Entry, speaker: Speaker) = Column(Modifier.padding(ve
 
 private val Entry.meaning get() = answers(Language.ENGLISH).take(2).joinToString(" / ")
 
-/** Every word marked as known, newest first. */
+/** Every word marked as known, in the order and groups the user likes. */
 @Composable
 fun KnownWordsScreen(model: AppModel, back: () -> Unit) {
     val all = model.knownWords
     // Empty means every kind.
     var kinds by rememberSaveable { mutableStateOf(emptySet<WordKind>()) }
-    val words = if (kinds.isEmpty()) all else all.filter { it.wordKind in kinds }
+    // `null` means anything.
+    var topic by rememberSaveable { mutableStateOf<String?>(null) }
+    val chosen = KnownWordTest.type(kinds, 0, SessionType.Direction.MIXED, topic)
+    val words = all.filter { KnownWordTest.asks(it, chosen) }
+    // A title before each group, then its words.
+    val rows = WordList.arrange(words, model.knownWordsOrder, model.knownWordsGrouping).flatMap { group -> listOf<Any>("${group.title} (${group.words.size})").filter { group.title.isNotEmpty() } + group.words }
     ListPage("Words you know", if (all.isEmpty()) "Words you mark as known or get right first time are listed here."
         else "These stay out of the widget and your sessions. Now and then one comes back as a check, and if you miss it, it returns to normal practice. Verbs you know are still conjugated.",
-        words, { it.id }, back, if (all.isEmpty()) null else { { TestPanel(model, all, words.size, kinds) { kinds = it } } }) { word ->
+        rows, { if (it is Entry) it.id else "group $it" }, back, if (all.isEmpty()) null else { { TestPanel(model, all, words.size, kinds, topic, { kinds = it }) { topic = it } } }) { row ->
+        val word = row as? Entry ?: return@ListPage Text(row as String, Modifier.fillMaxWidth().padding(top = 10.dp).semantics { heading() }.testTag("group"), style = Theme.heading, color = Theme.text)
         val french = word.answers(Language.FRENCH)[0]
         ListRow(french, word.meaning, "Undo", Examples.of(word.id).firstOrNull()) { model.removeMark(word.id) }
     }
 }
 
-/** Choosing a kind narrows down both the test and the list below it. */
+/** Choosing a kind or a topic narrows down both the test and the list below it. */
 @Composable
-private fun TestPanel(model: AppModel, all: List<Entry>, chosen: Int, kinds: Set<WordKind>, choose: (Set<WordKind>) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun TestPanel(
+    model: AppModel, all: List<Entry>, chosen: Int, kinds: Set<WordKind>, topic: String?, choose: (Set<WordKind>) -> Unit, chooseTopic: (String?) -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     var count by rememberSaveable { mutableStateOf(10) }
     var direction by rememberSaveable { mutableStateOf(SessionType.Direction.ENGLISH_TO_FRENCH) }
-    val type = KnownWordTest.type(kinds, count, direction)
+    val type = KnownWordTest.type(kinds, count, direction, topic)
     val size = minOf(count, chosen)
     Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
         SectionLabel("Test yourself")
@@ -234,16 +246,23 @@ private fun TestPanel(model: AppModel, all: List<Entry>, chosen: Int, kinds: Set
             if (row.size == 1) Spacer(Modifier.weight(1f))
         }
         Column {
+            val topics = all.groupingBy { it.facts?.topic }.eachCount()
+            // The chosen one stays, even once its last word is gone.
+            ChoiceRow("Topic", topic, listOf(null to "Any topic") + WordList.topics.filter { it in topics || it == topic }.map { it to "$it (${topics[it] ?: 0})" }, Modifier.testTag("topic"), chooseTopic)
             ChoiceRow("Questions", count, listOf(10, 20, 50).map { it to "Up to $it words" }) { count = it }
             ChoiceRow("Translate", direction, listOf(
                 SessionType.Direction.ENGLISH_TO_FRENCH to "Into French", SessionType.Direction.FRENCH_TO_ENGLISH to "Into English", SessionType.Direction.MIXED to "Both ways",
             )) { direction = it }
         }
         Caption("A word you miss is no longer marked as known, unless you choose to keep it.", align = TextAlign.Center)
-        GateButton(if (model.canResume(type)) "Resume the test" else if (chosen == 0) "No words of this kind" else "Test me on $size ${if (size == 1) "word" else "words"}",
+        GateButton(if (model.canResume(type)) "Resume the test" else if (chosen == 0) "No such words" else "Test me on $size ${if (size == 1) "word" else "words"}",
             Modifier.fillMaxWidth().testTag("start-test"), isEnabled = chosen > 0) { model.startSession(type) }
     }
-    SectionLabel(if (chosen == 1) "1 word" else "$chosen words")
+    Column(Modifier.fillMaxWidth().panel()) {
+        SectionLabel(if (chosen == 1) "1 word" else "$chosen words")
+        ChoiceRow("Order", model.knownWordsOrder, WordList.Order.entries.map { it to it.title }, Modifier.testTag("order")) { model.knownWordsOrder = it }
+        ChoiceRow("Groups", model.knownWordsGrouping, WordList.Grouping.entries.map { it to it.title }, Modifier.testTag("grouping")) { model.knownWordsGrouping = it }
+    }
 }
 
 /** One word, opened by tapping a widget on the lock screen. */

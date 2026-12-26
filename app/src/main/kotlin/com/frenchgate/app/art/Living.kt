@@ -41,18 +41,33 @@ object Living {
     fun drawScene(context: Art, size: Extent, time: Double, openness: Double) {
         if (Theme.look.isDark) twinkle(context, size, time)
         fly(context, size, time)
+        if (ThemePack.current.scene == Scene.NailedGate) standByGate(context, size, time)
         if (openness < 0.5) guardGate(context, size, time)
     }
 
     private fun guardGate(context: Art, size: Extent, time: Double) {
         // The temple's guard stands right before the dark doors, where he shows best.
-        val isTemple = ThemePack.current.scene == Scene.Temple
-        val side = size.height * if (isTemple) 0.38 else 0.27
-        val left = size.height * if (isTemple) -0.19 else 0.10
+        // The Lord of Nails is as big as his gate, and sits beside it.
+        val (tall, across) = when (ThemePack.current.scene) {
+            Scene.Temple -> t(0.38, -0.19)
+            Scene.NailedGate -> t(0.556, 0.214)
+            else -> t(0.27, 0.10)
+        }
+        val side = size.height * tall
+        val left = size.height * across
         val guard = context.copy()
         guard.translateBy(size.width / 2 + left, size.height * 0.955 - side)
         guard.scaleBy(side / 100, side / 100)
         CharacterArt.draw(ThemePack.current.guardian, guard, sway = sin(time * 1.6), blink = blinks(time))
+    }
+
+    /** The mascot of Cat King doesn't fly. It has always just been standing there. */
+    private fun standByGate(context: Art, size: Extent, time: Double) {
+        val side = size.height * 0.40
+        val cat = context.copy()
+        cat.translateBy(size.width / 2 - size.height * 0.78, size.height * 0.955 - side)
+        cat.scaleBy(side / 100, side / 100)
+        CharacterArt.draw(CastMember.MASCOT, cat, sway = sin(time * 1.6))
     }
 
     private fun twinkle(context: Art, size: Extent, time: Double) {
@@ -67,7 +82,7 @@ object Living {
         val lap = floor(time / 18).toLong()
         val part = (time / 18 - lap) * 2
         if (part >= 1) return
-        if (lap % 3 == 2L) return flock(context, size, time, part)
+        if (lap % 3 == 2L || ThemePack.current.scene == Scene.NailedGate) return flock(context, size, time, part)
         val returning = lap % 2 != 0L
         val flyer = context.copy()
         flyer.translateBy(-45 + (size.width + 90) * (if (returning) 1 - part else part), size.height * (0.30 - 0.10 * sin(part * PI)) + 5 * sin(time * 1.7))
@@ -104,7 +119,7 @@ object Living {
                     ray.scaleBy(0.036 * r, 0.036 * r)
                     Theme.look.mascot.drawFlying(ray, beat = sin(time * 3 + i))
                 }
-                is Scene.Castle -> context.fill(bat(Box(x - r, y - r, 2 * r, 2 * r), flap = sin(time * 13 + i)), Theme.ink)
+                is Scene.Castle, Scene.NailedGate -> context.fill(bat(Box(x - r, y - r, 2 * r, 2 * r), flap = sin(time * 13 + i)), if (ThemePack.current.scene == Scene.NailedGate) Theme.line else Theme.ink)
             }
         }
     }
@@ -185,12 +200,13 @@ object CornerArt {
             Look.Frame.MEANDER -> meander
             Look.Frame.ORBITS -> orbits
             Look.Frame.STROKES -> strokes
+            Look.Frame.NAILS -> nails
         }
         for (right in listOf(false, true)) for (bottom in listOf(false, true)) {
             val c = context.copy()
             c.translateBy(if (right) size.width else 0.0, if (bottom) size.height else 0.0)
             c.scaleBy((if (right) -1 else 1) * corner / 100, (if (bottom) -1 else 1) * corner / 100)
-            c.stroke(ornament, look.line, StrokeStyle(100 / if (look.frame == Look.Frame.STROKES) 26.0 else 48.0, RoundCap, RoundJoin))
+            c.stroke(ornament, look.line, StrokeStyle(100 / when (look.frame) { Look.Frame.STROKES -> 26.0; Look.Frame.NAILS -> 34.0; else -> 48.0 }, RoundCap, RoundJoin))
         }
     }
 
@@ -249,6 +265,18 @@ object CornerArt {
                 p.addQuadCurve(at(94.0, 9.0), at(46.0, 6.0))
                 p.move(at(18.0, 19.0))
                 p.addQuadCurve(at(58.0, 19.0), at(38.0, 17.5))
+            }
+        }
+    }
+
+    /** Two nails that cross. */
+    private val nails by lazy {
+        outline { p ->
+            bothArms(p) { at ->
+                p.addLines(listOf(at(8.0, 6.0), at(96.0, 6.0)))
+                p.addLines(listOf(at(8.0, 0.0), at(8.0, 12.0)))
+                p.addLines(listOf(at(24.0, 20.0), at(62.0, 20.0)))
+                p.addLines(listOf(at(24.0, 15.0), at(24.0, 25.0)))
             }
         }
     }

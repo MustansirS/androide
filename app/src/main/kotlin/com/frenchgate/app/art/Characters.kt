@@ -22,6 +22,7 @@ enum class CastMember(
     /** The mimic with one half of its mask lit up. */
     MIMIC_TRUE, MIMIC_FALSE,
     READER("reader"), COURIER("courier"), SHOPPER("shopper"), GARDENER("gardener"), SPRINTER("sprinter"), MASKED("masked"), FRIEND("friend"), TINKERERS("tinkerers"), CALLER("caller"), LOOKOUT("lookout"),
+    ASTRONOMER("astronomer"), ROOK("rook"), WANDERER("wanderer"), DEVIL("devil"), ROCKETEER("rocketeer"), CAT_KING("cat_king"), HARE("hare"), SHAMAN("shaman"), DREAMER("dreamer"), NAIL_LORD("nail_lord"),
     /** The theme's own creature. */
     MASCOT;
 
@@ -29,7 +30,7 @@ enum class CastMember(
     val isAlien get() = this in ARCHIVIST..MIMIC_FALSE
 
     /** Those with nothing to stand on. */
-    val floats get() = this == GHOST || this == DRONE || this == HERMES || this == DRIFTER || this == ARCHITECT
+    val floats get() = this == GHOST || this == DRONE || this == HERMES || this == DRIFTER || this == ARCHITECT || this == ROCKETEER
 }
 
 enum class Mood { CALM, HAPPY, SAD }
@@ -59,6 +60,7 @@ object CharacterArt {
 
     /** `lift` 0 to 1 raises the arms, `sway` -1 to 1 rocks whatever hangs or floats, and `blink` closes the eyes. */
     fun draw(character: CastMember, context: Art, mood: Mood = Mood.CALM, lift: Double = 0.0, sway: Double = 0.0, blink: Boolean = false) {
+        if (ThemePack.current.scene == Scene.NailedGate) NailedGateArt.drawGlow(context)
         if (character.picture != null) return drawPicture(character.picture, context, mood, lift, sway)
         if (character.isAlien) return AlienArt.draw(character, context, mood, lift, sway, blink)
         val pen = Pen(context, mood, lift, sway, blink)

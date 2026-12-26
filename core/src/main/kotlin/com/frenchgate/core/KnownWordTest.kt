@@ -16,8 +16,10 @@ val Entry.wordKind: WordKind
     get() {
         val french = answers(Language.FRENCH)[0]
         val words = french.pieces(' ')
+        // An expression such as "l'échapper belle" only looks like a noun.
+        val isNoun = facts?.let { it.gender != null } ?: (section == Section.NOUNS || french.startsWith("l'") || words.size > 1 && words[0] in listOf("le", "la", "les", "un", "une", "des"))
         return when {
-            section == Section.NOUNS || french.startsWith("l'") || words.size > 1 && words[0] in listOf("le", "la", "les", "un", "une", "des") -> WordKind.NOUNS
+            isNoun -> WordKind.NOUNS
             section == Section.VERBS || answers(Language.ENGLISH)[0].startsWith("to ") -> WordKind.VERBS
             topic in adjectiveTopics && (words.size == 1 || french in longAdjectives) && french !in notAdjectives -> WordKind.ADJECTIVES
             else -> WordKind.OTHER
@@ -28,16 +30,25 @@ val Entry.wordKind: WordKind
 object KnownWordTest {
     internal const val ID = "0E9B3C52-61D4-4C0B-8E5E-7A4C2F6D1B90"
 
-    /** @param kinds which kinds to ask; empty means all of them. */
-    fun type(kinds: Set<WordKind>, count: Int, direction: SessionType.Direction) = SessionType(
+    /**
+     * @param kinds which kinds to ask; empty means all of them.
+     * @param topic what the words are about; `null` means anything.
+     */
+    fun type(kinds: Set<WordKind>, count: Int, direction: SessionType.Direction, topic: String? = null) = SessionType(
         ID, "Words you know", wordCount = count, direction = direction, repeatMissedWords = false, unlocksApps = false,
-        topics = if (kinds.isEmpty()) null else kinds.map { it.name }.toSet())
+        topics = (kinds.map { it.name } + listOfNotNull(topic)).toSet().ifEmpty { null })
+
+    /** Whether a word is of the chosen kinds and topic. */
+    fun asks(word: Entry, type: SessionType): Boolean {
+        val (kinds, topics) = type.topics.orEmpty().partition { name -> WordKind.entries.any { it.name == name } }
+        return (kinds.isEmpty() || word.wordKind.name in kinds) && (topics.isEmpty() || word.facts?.topic in topics)
+    }
 
     /** The words that have gone longest without a question come first, so that tests work through all of them. */
     fun entries(type: SessionType, marks: Map<String, WordMark>, random: Random): List<Entry> =
         marks.entries.filter { it.value.isKnown }.sortedWith(compareBy({ it.value.checkDue }, { it.key }))
             .mapNotNull { Catalog.wordToKnow(it.key) }
-            .filter { type.topics?.contains(it.wordKind.name) ?: true }
+            .filter { asks(it, type) }
             .take(type.wordCount).shuffled(random)
 }
 
