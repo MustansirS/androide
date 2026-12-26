@@ -12,13 +12,16 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -29,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -43,7 +47,9 @@ import com.frenchgate.app.widget.WidgetArt
 import com.frenchgate.core.Level
 import com.frenchgate.core.Tense
 import com.frenchgate.core.WordDeck
+import com.frenchgate.core.WordList
 import com.frenchgate.core.WordMark
+import com.frenchgate.core.facts
 import com.frenchgate.core.wordKind
 import java.io.File
 import java.util.UUID
@@ -96,6 +102,8 @@ class AppTest {
     private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     private fun says(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     private fun SemanticsNodeInteraction.press() { performScrollTo().performClick() }
+    /** Presses the button itself, not its place on the screen, which moves when the keyboard slides in. */
+    private fun skip() { text("I don't know").performSemanticsAction(SemanticsActions.OnClick) }
     private fun back() = rule.onNodeWithContentDescription("Back").performClick()
     private fun open(section: String) = tag("section-$section").press()
     private fun start(session: String) = tag("session-$session").press()
@@ -140,7 +148,7 @@ class AppTest {
         picture("section")
         start("Quick 5")
         picture("question")
-        text("I don't know").performClick()
+        skip()
         picture("missed")
         text("Continue").performClick()
         answer()
@@ -365,7 +373,7 @@ class AppTest {
         // Miss six words, each once: a missed word keeps coming back until it is answered.
         val missed = mutableSetOf<String>()
         while (missed.size < 6) {
-            if (missed.add(model.session!!.current!!.id)) text("I don't know").performClick() else answer()
+            if (missed.add(model.session!!.current!!.id)) skip() else answer()
             text("Continue").performClick()
         }
         text("Leave").performClick()
@@ -484,6 +492,32 @@ class AppTest {
         tag("start-test").assertTextContains("Test me on $size ${if (size == 1) "word" else "words"}")
         picture("test-kind")
         text("All 12").performClick()
+        // So does choosing a topic.
+        val topic = model.knownWords[0].facts!!.topic
+        val about = model.knownWords.count { it.facts!!.topic == topic }
+        tag("topic").press()
+        picture("test-topics")
+        text("$topic ($about)").press()
+        tag("start-test").assertTextContains("Test me on ${minOf(10, about)} ${if (about == 1) "word" else "words"}")
+        tag("topic").press()
+        text("Any topic").press()
+
+        // The list can be put in order and split up, and stays that way.
+        tag("order").press()
+        text("A to Z").press()
+        for (grouping in listOf(WordList.Grouping.GENDER, WordList.Grouping.TOPIC)) {
+            tag("grouping").press()
+            text(grouping.title).press()
+            val groups = WordList.arrange(model.knownWords, WordList.Order.ALPHABETICAL, grouping)
+            rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("${groups[0].title} (${groups[0].words.size})"))
+            picture("test-$grouping")
+            rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("${groups.last().title} (${groups.last().words.size})"))
+            rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("grouping"))
+        }
+        launch()
+        tag("sort").press()
+        tag("known-words").performClick()
+        tag("order").performScrollTo().assert(hasStateDescription("A to Z"))
         tag("start-test").press()
 
         // Two misses stay missed, and one is undone at once.
@@ -537,13 +571,15 @@ class AppTest {
     @Test fun switchingThemes() {
         launch()
         // Ends on Cyberpunk, so that the restart has something to remember.
-        for (id in listOf(ThemeID.MEDIEVAL, ThemeID.OLYMPUS, ThemeID.ECLIPSE, ThemeID.TRANSHUMANS, ThemeID.CYBERPUNK)) {
+        for (id in listOf(ThemeID.MEDIEVAL, ThemeID.OLYMPUS, ThemeID.ECLIPSE, ThemeID.TRANSHUMANS, ThemeID.CAT_KING, ThemeID.CYBERPUNK)) {
             rule.onNodeWithContentDescription("Settings").performClick()
             tag("themes").press()
             tag("theme-$id").press()
             tag("theme-$id").assertIsSelected()
             picture("theme-$id-1")
             text("Preview").performScrollTo()
+            text("Open the gate").press()
+            picture("theme-$id-open")
             text("Happy").press()
             text("Another button").performScrollTo()
             picture("theme-$id-2")
@@ -553,7 +589,7 @@ class AppTest {
             open("verbs")
             start("Conjugations")
             picture("theme-$id-4")
-            text("I don't know").performClick()
+            skip()
             picture("theme-$id-5")
             text("Continue").performClick()
             text("Leave").performClick()
@@ -567,7 +603,7 @@ class AppTest {
         launch(MainActivity.unlock(app))
         tag("prompt").assertExists()
         assertEquals(model.unlockType, model.session?.type)
-        text("I don't know").performClick()
+        skip()
         // Coming here again carries on with the same session.
         val before = model.session
         InstrumentationRegistry.getInstrumentation().runOnMainSync { model.startUnlockSession() }

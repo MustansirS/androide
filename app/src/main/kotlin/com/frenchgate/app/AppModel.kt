@@ -30,6 +30,7 @@ import com.frenchgate.core.WordTurn
 import com.frenchgate.core.readJson
 import com.frenchgate.core.testsKnownWords
 import com.frenchgate.core.writeJson
+import com.frenchgate.core.WordList
 import kotlin.random.Random
 
 /** What the model needs from the phone, so that tests can do without. */
@@ -113,6 +114,23 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         set(on) {
             readsState = on
             settings.edit().putBoolean(READS, on).apply()
+        }
+
+    private var orderState by mutableStateOf(WordList.Order.entries.firstOrNull { it.name == settings.getString(ORDER, null) } ?: WordList.Order.NEWEST)
+    /** How the list of known words is sorted and split up. */
+    var knownWordsOrder
+        get() = orderState
+        set(new) {
+            orderState = new
+            settings.edit().putString(ORDER, new.name).apply()
+        }
+
+    private var groupingState by mutableStateOf(WordList.Grouping.entries.firstOrNull { it.name == settings.getString(GROUPING, null) } ?: WordList.Grouping.NONE)
+    var knownWordsGrouping
+        get() = groupingState
+        set(new) {
+            groupingState = new
+            settings.edit().putString(GROUPING, new.name).apply()
         }
 
     private var levelState by mutableStateOf(Level.named(settings.getString(LEVEL, null) ?: "") ?: Level.A1)
@@ -397,6 +415,8 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         private const val READS = "readAnswersAloud"
         private const val THEME = "theme"
         private const val LEVEL = "level"
+        private const val ORDER = "knownWordsOrder"
+        private const val GROUPING = "knownWordsGrouping"
         private const val UNLOCK_TYPE = "unlockSessionType"
     }
 }

@@ -10,6 +10,7 @@ sealed interface Mascot {
     data object Pegasus : Mascot
     class Ray(val palette: RayArt.Palette) : Mascot
     data object Robo : Mascot
+    data object PlainCat : Mascot
 
     /** `wake` 0 is asleep, 1 sits up. `show` 0 to 1 is its party trick: fire, a hologram or rings of light. */
     fun drawSitting(context: Art, wake: Double, show: Double = 0.0, breath: Double = 0.0) = when (this) {
@@ -18,6 +19,7 @@ sealed interface Mascot {
         Pegasus -> PegasusArt.drawSitting(context, wake = wake, sparkle = show, breath = breath)
         is Ray -> RayArt.drawSitting(context, palette, wake = wake, pulse = show, breath = breath)
         Robo -> RoboArt.drawSitting(context, wake = wake, spark = show, breath = breath)
+        PlainCat -> PlainCatArt.drawSitting(context, wake = wake, wisps = show, breath = breath)
     }
 
     /** Facing right. `beat` runs from -1 to 1 and back as it moves. */
@@ -27,6 +29,7 @@ sealed interface Mascot {
         Pegasus -> PegasusArt.drawFlying(context, beat = beat)
         is Ray -> RayArt.drawFlying(context, palette, beat = beat)
         Robo -> RoboArt.drawFlying(context, beat = beat)
+        PlainCat -> PlainCatArt.drawFlying(context, beat = beat)
     }
 
     /** Where each "z" goes while it sleeps, and how big. */
@@ -37,6 +40,7 @@ sealed interface Mascot {
             Pegasus -> listOf(t(80.0, 40.0, 15.0), t(87.0, 25.0, 19.0), t(92.0, 8.0, 23.0))
             is Ray -> listOf(t(57.0, 33.0, 13.0), t(64.0, 24.0, 15.0), t(71.0, 16.0, 17.0))
             Robo -> listOf(t(50.0, 20.0, 15.0), t(59.0, 11.0, 18.0), t(71.0, 3.0, 21.0))
+            PlainCat -> listOf(t(24.0, 44.0, 13.0), t(17.0, 31.0, 15.0), t(13.0, 16.0, 18.0))
         }
 }
 

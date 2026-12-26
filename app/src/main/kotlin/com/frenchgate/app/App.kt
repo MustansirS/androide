@@ -61,6 +61,9 @@ class App : Application() {
             "olympus" to R.drawable.olympus, "owl" to R.drawable.owl, "parthenon" to R.drawable.parthenon, "pegasus" to R.drawable.pegasus,
             "perseus" to R.drawable.perseus, "poseidon" to R.drawable.poseidon, "socrates" to R.drawable.socrates,
             "reader" to R.drawable.reader, "courier" to R.drawable.courier, "shopper" to R.drawable.shopper, "gardener" to R.drawable.gardener, "sprinter" to R.drawable.sprinter, "masked" to R.drawable.masked, "friend" to R.drawable.friend, "tinkerers" to R.drawable.tinkerers, "caller" to R.drawable.caller, "lookout" to R.drawable.lookout, "robo" to R.drawable.robo, "armchair" to R.drawable.armchair,
+            "astronomer" to R.drawable.astronomer, "rook" to R.drawable.rook, "wanderer" to R.drawable.wanderer, "devil" to R.drawable.devil,
+            "rocketeer" to R.drawable.rocketeer, "cat_king" to R.drawable.cat_king, "hare" to R.drawable.hare, "shaman" to R.drawable.shaman,
+            "dreamer" to R.drawable.dreamer, "nail_lord" to R.drawable.nail_lord, "cat" to R.drawable.cat, "wisp" to R.drawable.wisp, "mummy" to R.drawable.mummy,
         )
     }
 }
