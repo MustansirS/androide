@@ -18,6 +18,7 @@ Status: `[x]` built and tested in an emulator, `[ ]` not done.
 | Blocking | A Shortcuts automation, when an app opens | An accessibility service, when an app opens, and also when time runs out while you are using it |
 | Which apps | Instagram, YouTube | Also Instagram Lite and ReVanced's YouTube. The list is in `BlockedApp.kt`, `gate_service.xml` and the manifest |
 | Voice | Built in | From a speech app. The app explains this if there is no French voice |
+| Speech recognition | Built in, on the phone only | Vosk, which comes with the app, as GrapheneOS may have none |
 | Widget | Lock Screen and Home Screen | Home screen, with a tick. Also offered to lock screens that take widgets |
 | Fonts | Apple's | Free ones that look similar, with licences in `app/src/main/assets/licences` |
 | Expiry | Install again every 7 days | Never expires |
@@ -33,6 +34,8 @@ Status: `[x]` built and tested in an emulator, `[ ]` not done.
 - [x] Emulators with Android 10 and Android 17
 - [x] Blocking, unlocking and running out of time, with stand-in apps that carry the names of Instagram and YouTube
 - [x] Time-up notice, home screen widget (tap, tick, new word after ten minutes), icon change with each theme. The icon changes once you leave the app, because Android closes an app whose icon is switched off. It is also set right after an update, in case the update removed a theme
+- [x] Vosk with the 20 lines of the speaking test, read by five of the Mac's French voices: 95 of 100 judged rightly with the answer as a hint, 82 without. With the hint it often lets "un chien" pass for "un chat"
+- [ ] The speaking test on a real phone, with a real voice
 - [ ] On the Pixel with GrapheneOS: blocking the real apps, a French voice, the widget on the lock screen, smoothness
 
 ## Later

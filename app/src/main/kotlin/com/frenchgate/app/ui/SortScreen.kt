@@ -216,12 +216,14 @@ fun KnownWordsScreen(model: AppModel, back: () -> Unit) {
     var topic by rememberSaveable { mutableStateOf<String?>(null) }
     val chosen = KnownWordTest.type(kinds, 0, SessionType.Direction.MIXED, topic)
     val words = all.filter { KnownWordTest.asks(it, chosen) }
-    // A title before each group, then its words.
-    val rows = WordList.arrange(words, model.knownWordsOrder, model.knownWordsGrouping).flatMap { group -> listOf<Any>("${group.title} (${group.words.size})").filter { group.title.isNotEmpty() } + group.words }
+    // A title before each group, then its words. A word can be in several groups, so a row is known by both.
+    val rows = WordList.arrange(words, model.knownWordsOrder, model.knownWordsGrouping).flatMap { group ->
+        listOf(group to null).filter { group.title.isNotEmpty() } + group.words.map { group to it }
+    }
     ListPage("Words you know", if (all.isEmpty()) "Words you mark as known or get right first time are listed here."
         else "These stay out of the widget and your sessions. Now and then one comes back as a check, and if you miss it, it returns to normal practice. Verbs you know are still conjugated.",
-        rows, { if (it is Entry) it.id else "group $it" }, back, if (all.isEmpty()) null else { { TestPanel(model, all, words.size, kinds, topic, { kinds = it }) { topic = it } } }) { row ->
-        val word = row as? Entry ?: return@ListPage Text(row as String, Modifier.fillMaxWidth().padding(top = 10.dp).semantics { heading() }.testTag("group"), style = Theme.heading, color = Theme.text)
+        rows, { (group, word) -> "${group.title}/${word?.id}" }, back, if (all.isEmpty()) null else { { TestPanel(model, all, words.size, kinds, topic, { kinds = it }) { topic = it } } }) { (group, word) ->
+        if (word == null) return@ListPage Text("${group.title} (${group.words.size})", Modifier.fillMaxWidth().padding(top = 10.dp).semantics { heading() }.testTag("group"), style = Theme.heading, color = Theme.text)
         val french = word.answers(Language.FRENCH)[0]
         ListRow(french, word.meaning, "Undo", Examples.of(word.id).firstOrNull()) { model.removeMark(word.id) }
     }
@@ -246,7 +248,7 @@ private fun TestPanel(
             if (row.size == 1) Spacer(Modifier.weight(1f))
         }
         Column {
-            val topics = all.groupingBy { it.facts?.topic }.eachCount()
+            val topics = all.flatMap { it.facts?.topics.orEmpty() }.groupingBy { it }.eachCount()
             // The chosen one stays, even once its last word is gone.
             ChoiceRow("Topic", topic, listOf(null to "Any topic") + WordList.topics.filter { it in topics || it == topic }.map { it to "$it (${topics[it] ?: 0})" }, Modifier.testTag("topic"), chooseTopic)
             ChoiceRow("Questions", count, listOf(10, 20, 50).map { it to "Up to $it words" }) { count = it }

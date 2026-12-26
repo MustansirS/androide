@@ -96,6 +96,9 @@ fun SettingsScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, ba
             context.open(Speaker.settings())
         }
     }
+    FormGroup("Speaking", "A trial, to find out whether answering out loud would work for you. Speech is understood on your phone by Vosk, which is free and open source.") {
+        FormLink("Speaking test", modifier = Modifier.testTag("speaking-test")) { open(Screen.SpeakingTest) }
+    }
     FormGroup("Sentences", TatoebaContent.CREDIT) {
         fun web(address: String) = Intent(Intent.ACTION_VIEW, Uri.parse(address))
         FormLink("Tatoeba") { context.open(web(TatoebaContent.WEBSITE)) }

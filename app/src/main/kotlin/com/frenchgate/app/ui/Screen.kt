@@ -15,6 +15,7 @@ sealed interface Screen {
     @Serializable data object Skills : Screen
     @Serializable data object Sort : Screen
     @Serializable data object KnownWords : Screen
+    @Serializable data object SpeakingTest : Screen
     @Serializable data class OfSection(val section: Section) : Screen
     @Serializable data class Editor(val type: SessionType) : Screen
 }

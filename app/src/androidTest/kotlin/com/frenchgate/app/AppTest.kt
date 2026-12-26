@@ -44,6 +44,7 @@ import com.frenchgate.app.art.Look
 import com.frenchgate.app.art.ThemeID
 import com.frenchgate.app.ui.Motion
 import com.frenchgate.app.widget.WidgetArt
+import com.frenchgate.core.Spoken
 import com.frenchgate.core.Level
 import com.frenchgate.core.Tense
 import com.frenchgate.core.WordDeck
@@ -98,7 +99,7 @@ class AppTest {
     }
 
     private fun tag(name: String) = rule.onNodeWithTag(name)
-    private fun text(name: String) = rule.onNodeWithText(name)
+    private fun text(name: String, substring: Boolean = false) = rule.onNodeWithText(name, substring)
     private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     private fun says(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     private fun SemanticsNodeInteraction.press() { performScrollTo().performClick() }
@@ -477,6 +478,27 @@ class AppTest {
         }
     }
 
+    @Test fun aWordStandsUnderEachOfItsTopics() {
+        launch()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            for (word in listOf("le poisson", "la mère")) model.mark("word/$word", true)
+            model.knownWordsGrouping = WordList.Grouping.TOPIC
+        }
+        tag("sort").press()
+        tag("known-words").performClick()
+        val list = rule.onNode(hasScrollToNodeAction())
+        text("2 words").assertExists()
+        for (title in listOf("Animals (1)", "Food and drink (1)", "People and family (1)")) {
+            list.performScrollToNode(hasText(title))
+            text(title).assertExists()
+        }
+        picture("test-two-topics")
+        list.performScrollToNode(hasText("le poisson"))
+        rule.onAllNodesWithText("Undo")[0].performClick()
+        text("1 word").assertExists()
+        assertEquals(listOf("word/la mère"), model.knownWords.map { it.id })
+    }
+
     @Test fun knownWordsTest() {
         launch()
         tag("sort").press()
@@ -493,8 +515,8 @@ class AppTest {
         picture("test-kind")
         text("All 12").performClick()
         // So does choosing a topic.
-        val topic = model.knownWords[0].facts!!.topic
-        val about = model.knownWords.count { it.facts!!.topic == topic }
+        val topic = model.knownWords[0].facts!!.topics[0]
+        val about = model.knownWords.count { topic in it.facts!!.topics }
         tag("topic").press()
         picture("test-topics")
         text("$topic ($about)").press()
@@ -566,6 +588,52 @@ class AppTest {
         text("I know this").performClick()
         text("Keep showing me").assertDoesNotExist()
         assertEquals(1, model.knownWords.size)
+    }
+
+    private class Silence(seconds: Int) : Sound {
+        private var left = seconds * VoskEars.RATE
+        override fun read(buffer: ShortArray) = minOf(left, buffer.size).also { left -= it; buffer.fill(0) }
+        override fun close() = Unit
+    }
+
+    /** With made-up ears that hear every trick only when they listen freely. */
+    @Test fun speakingTest() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(app.packageName, android.Manifest.permission.RECORD_AUDIO)
+        val (ears, microphone) = app.ears to app.microphone
+        app.microphone = { Silence(1) }
+        app.ears = object : Ears {
+            override fun prepare() = Unit
+            override fun listen(sound: Sound, expected: String, isStopped: () -> Boolean) = Heard(Spoken.lines.first { it.expected == expected }.say.lowercase(), expected)
+        }
+        try {
+            launch()
+            rule.onNodeWithContentDescription("Settings").performClick()
+            tag("speaking-test").press()
+            for ((index, line) in Spoken.lines.withIndex()) {
+                text("${index + 1} of 20").assertExists()
+                tag("say").assertTextContains(line.say)
+                text("Speak").performClick()
+                rule.waitUntil(5000) { says("Next") }
+                if (line.isTrick) {
+                    text("This one is a trick", substring = true).assertExists()
+                    picture("speaking-trick")
+                }
+                text("Next").performClick()
+            }
+            text("Listening freely: 20 of 20").assertExists()
+            text("Knowing the answer: 16 of 20").assertExists()
+            picture("speaking-results")
+            text("Copy the results").performClick()
+            assertEquals(0, model.streak)
+        } finally {
+            app.ears = ears
+            app.microphone = microphone
+        }
+    }
+
+    /** The real thing: its library and French model load, and silence is not taken for words. */
+    @Test fun earsHearNothingInSilence() {
+        assertEquals(Heard("", ""), VoskEars(app).listen(Silence(2), "le chat") { false })
     }
 
     @Test fun switchingThemes() {
