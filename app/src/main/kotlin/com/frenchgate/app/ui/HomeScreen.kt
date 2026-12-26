@@ -26,9 +26,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frenchgate.app.AppModel
-import com.frenchgate.app.BlockedApp
 import com.frenchgate.app.art.Theme
 import com.frenchgate.core.Catalog
 import com.frenchgate.core.LearningProgress
@@ -44,7 +44,7 @@ fun HomeScreen(model: AppModel, isServiceOn: Boolean, open: (Screen) -> Unit) = 
     PageTitle("French Gate")
     if (model.blockingOn) {
         LockStatus(model)
-        if (!isServiceOn) LinkRow("Finish setting up blocking", "${BlockedApp.allNames} still open freely", Modifier.testTag("setup")) { open(Screen.Setup) }
+        if (!isServiceOn) LinkRow("Finish setting up blocking", "You can still open ${model.blocked.names} freely", Modifier.testTag("setup")) { open(Screen.Setup) }
     } else LivingScene(true, Modifier.fillMaxWidth().height(170.dp))
     SectionLabel("Your level")
     LevelPicker(model)
@@ -86,10 +86,10 @@ private fun LockStatus(model: AppModel) {
     }
     Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
         LivingScene(isUnlocked, Modifier.fillMaxWidth().height(170.dp))
-        Column(Modifier.testTag("lock-status").clearAndSetSemantics { contentDescription = "${BlockedApp.allNames} are ${if (isUnlocked) "unlocked" else "locked"}" },
+        Column(Modifier.testTag("lock-status").clearAndSetSemantics { contentDescription = "${model.blocked.names} ${model.blocked.verb} ${if (isUnlocked) "unlocked" else "locked"}" },
             Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
             Label(if (isUnlocked) "Unlocked" else "Locked", if (isUnlocked) Icons.unlocked else Icons.locked, if (isUnlocked) Theme.good else Theme.bad, Theme.title)
-            Caption(BlockedApp.allNames)
+            Caption(model.blocked.names, align = TextAlign.Center)
         }
         val type = model.unlockType
         if (isUnlocked) {

@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import com.frenchgate.app.art.Theme
+import com.frenchgate.app.ui.BlockedAppsScreen
 import com.frenchgate.app.ui.FinishedScreen
 import com.frenchgate.app.ui.HomeScreen
 import com.frenchgate.app.ui.KnownWordsScreen
@@ -75,7 +76,7 @@ class MainActivity : ComponentActivity() {
 
     private fun act(intent: Intent) {
         when (intent.action) {
-            UNLOCK -> app.model.startUnlockSession()
+            UNLOCK -> app.model.startUnlockSession(app.blockedApps.find(intent.getStringExtra(UNLOCK)))
             WORD -> app.model.openWord(intent.getStringExtra(WORD))
         }
     }
@@ -103,8 +104,8 @@ class MainActivity : ComponentActivity() {
         private const val WORD = "com.frenchgate.app.WORD"
 
         fun open(context: Context) = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        /** Straight into the session that earns time. */
-        fun unlock(context: Context) = open(context).setAction(UNLOCK)
+        /** Straight into the session that earns time, after a blocked app was opened. */
+        fun unlock(context: Context, packageName: String) = open(context).setAction(UNLOCK).putExtra(UNLOCK, packageName)
         fun word(context: Context, id: String) = open(context).setAction(WORD).putExtra(WORD, id)
     }
 }
@@ -136,7 +137,8 @@ private fun Root(app: App, isServiceOn: Boolean) {
                     when (target) {
                         Screen.Home -> HomeScreen(model, isServiceOn, open)
                         Screen.Settings -> SettingsScreen(model, speaker, open, back)
-                        Screen.Setup -> SetupScreen(isServiceOn, back)
+                        Screen.Setup -> SetupScreen(model, isServiceOn, back)
+                        Screen.BlockedApps -> BlockedAppsScreen(model, back)
                         Screen.Themes -> ThemesScreen(model, back)
                         Screen.OwnAnswers -> OwnAnswersScreen(model, back)
                         Screen.Skills -> SkillsScreen(model, back)

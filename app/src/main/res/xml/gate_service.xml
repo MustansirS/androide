@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the blocked apps, also listed in BlockedApp.kt and the manifest, and without any access to what is in them. -->
+<!-- Only the blocked apps, and without any access to what is in them. GateService.kt replaces this first list with the apps the user chose, and the home screen. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled|typeViewClicked"
     android:accessibilityFeedbackType="feedbackGeneric"

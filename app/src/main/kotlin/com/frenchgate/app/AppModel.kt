@@ -41,13 +41,15 @@ interface Phone {
 }
 
 /** Connects the rules in the core module to saved data and the screens. Used on the main thread only. */
-class AppModel(private val storage: Storage, private val phone: Phone, private val clock: () -> Long = System::currentTimeMillis) {
+class AppModel(private val storage: Storage, val blocked: BlockedApps, private val phone: Phone, private val clock: () -> Long = System::currentTimeMillis) {
     /**
      * @property unlockedMinutes `null` when the session was practice only.
      * @property testedKnownWords whether this was a test of words marked as known.
      * @property rightIDs what was right on the first try.
      */
-    data class Summary(val correct: Int, val total: Int, val missed: List<Exercise>, val section: Section, val unlockedMinutes: Int?, val testedKnownWords: Boolean = false, val rightIDs: Set<String> = emptySet())
+    data class Summary(val correct: Int, val total: Int, val missed: List<Exercise>, val section: Section, val unlockedMinutes: Int?, val testedKnownWords: Boolean = false, val rightIDs: Set<String> = emptySet(),
+        /** The blocked app that led to this session, if one did. */
+        val sentBy: BlockedApp? = null)
 
     /** A word that the last answer added to the known words, or took away from them. The user may undo either. */
     data class WordChange(val id: String, val becameKnown: Boolean)
@@ -64,6 +66,7 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         private set
     var summary by mutableStateOf<Summary?>(null)
         private set
+    private var sentBy: BlockedApp? = null
     var unlock by mutableStateOf<Unlock?>(null)
         private set
     private var records by mutableStateOf(saved.reviews())
@@ -154,6 +157,7 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
     /** Call whenever the app comes to the front. */
     fun refresh() {
         val now = clock()
+        blocked.refresh()
         unlock = storage.gate.currentUnlock()
         takeOverWidgetMarks()
         // Words marked as known are counted on their own.
@@ -255,11 +259,12 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         summary = null
         lastMiss = null
         changedWord = null
+        sentBy = null
         if (!canResume(type)) {
             val entries = if (type.testsKnownWords) KnownWordTest.entries(type, marks, Random)
                 else EntrySelector.select(type.wordCount, Catalog.entries(type, level), records, skills, type.focus, marks, clock(), Random)
             if (entries.isEmpty()) {
-                errorMessage = if (type.testsKnownWords) "None of the words you know are of this kind." else "This session has no exercises at level $level. Edit it to include more."
+                errorMessage = if (type.testsKnownWords) "None of the words you know are of this kind." else "This exercise has no questions at level $level. Edit it to include more."
                 return
             }
             session = Session.start(type, entries, clock(), Random)
@@ -269,7 +274,7 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
     }
 
     /** Where a blocked app sends the user. Carries on with a session that already earns time. */
-    fun startUnlockSession() {
+    fun startUnlockSession(from: BlockedApp? = null) {
         refresh()
         val now = clock()
         if (!blockingOn || (unlock?.timeLeft(now) ?: 0) > 0) return
@@ -278,8 +283,9 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
             summary = null
             isInSession = true
         } else {
-            unlockType?.let(::startSession) ?: run { errorMessage = "None of your sessions unlock your apps. Edit one and turn on unlocking." }
+            unlockType?.let(::startSession) ?: run { errorMessage = "None of your exercises unlock your apps. Edit one and turn on unlocking." }
         }
+        if (isInSession) sentBy = from
     }
 
     fun submit(answer: String): Verdict? {
@@ -376,7 +382,7 @@ class AppModel(private val storage: Storage, private val phone: Phone, private v
         }
         save { addStudyDay(Streak.dayKey(now)) }
         summary = Summary(finished.firstTryCorrect, finished.total, finished.missed, finished.type.section, if (earnsTime) finished.type.unlockMinutes else null, finished.type.testsKnownWords,
-            finished.answeredIDs - finished.missed.map { it.id }.toSet())
+            finished.answeredIDs - finished.missed.map { it.id }.toSet(), sentBy)
         discardSession()
         refresh()
     }

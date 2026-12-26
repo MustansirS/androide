@@ -19,12 +19,13 @@ class TimeUpNotice : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // More time may have been earned since.
         if (!(context.applicationContext as App).isLocked()) return
+        val blocked = (context.applicationContext as App).blockedApps
         val notices = context.getSystemService(NotificationManager::class.java)
         notices.createNotificationChannel(NotificationChannel(CHANNEL, "Time is up", NotificationManager.IMPORTANCE_DEFAULT))
         notices.notify(1, NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.notice)
             .setContentTitle("Time is up")
-            .setContentText("${BlockedApp.allNames} are locked again. Another session earns more time.")
+            .setContentText("${blocked.names} ${blocked.verb} locked again. Another exercise earns more time.")
             .setStyle(NotificationCompat.BigTextStyle())
             .setContentIntent(PendingIntent.getActivity(context, 0, MainActivity.open(context), PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)

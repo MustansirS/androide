@@ -74,8 +74,19 @@ class AppTest {
 
     @Before fun setUp() {
         Motion.isStill = true
+        app.phoneApps = FakeApps
         InstrumentationRegistry.getInstrumentation().runOnMainSync { app.useTestStorage(run) }
         set("readAnswersAloud", false)
+    }
+
+    private object FakeApps : PhoneApps {
+        val apps = listOf(BlockedApp("maps", "Maps"), BlockedApp("com.instagram.android", "Instagram"), BlockedApp("tiktok", "TikTok"), BlockedApp("com.google.android.youtube", "YouTube"))
+        override fun all() = apps
+        override fun title(packageName: String) = apps.firstOrNull { it.packageName == packageName }?.title
+        override fun picture(packageName: String): Bitmap? = null
+        override fun launcher(packageName: String): Intent? = null
+        override fun neverBlocked() = emptySet<String>()
+        override fun home(): String? = null
     }
 
     @After fun tearDown() {
@@ -173,8 +184,8 @@ class AppTest {
         start("Quick 5")
         finishSession()
         text("4 of 5").assertExists()
-        text("Open Instagram").assertExists()
-        text("Open YouTube").assertExists()
+        text("Unlocked for 15 minutes").assertExists()
+        text("Open", substring = true).assertDoesNotExist()
         tag("what-happens-next").assertTextContains("3 words you got right are now among the words you know. Anything else", substring = true)
         picture("finished")
 
@@ -201,7 +212,7 @@ class AppTest {
         text("Continue").performClick()
         finishSession()
         text("5 of 5").assertExists()
-        text("Open Instagram").assertDoesNotExist()
+        text("Open", substring = true).assertDoesNotExist()
 
         // The answer is remembered, and can be taken back in Settings.
         text("Done").performClick()
@@ -308,7 +319,7 @@ class AppTest {
         open("verbs")
         text("Level B1").assertExists()
         picture("verbs")
-        text("New session").press()
+        text("New exercise").press()
         for (kind in listOf("ER", "IR")) {
             tag("kind-$kind").press()
             tag("kind-$kind").assertIsOff()
@@ -362,7 +373,7 @@ class AppTest {
         rule.onNodeWithContentDescription("Level B1").assertIsSelected()
         open("verbs")
         rule.onNodeWithContentDescription("Edit Imparfait").press()
-        text("Delete session").press()
+        text("Delete exercise").press()
         text("Delete").performClick()
         assertTrue(!exists("session-Imparfait") && exists("session-Conjugations"))
     }
@@ -667,17 +678,62 @@ class AppTest {
         assertEquals("Cyberpunk", com.frenchgate.app.art.Theme.look.name)
     }
 
+    @Test fun choosingAppsToBlock() {
+        launch()
+        expectStatus("locked")
+        rule.onNodeWithContentDescription("Settings").performClick()
+        tag("blocked-apps").press()
+        rule.waitUntil(5000) { exists("block-tiktok") }
+        tag("block-com.instagram.android").assertIsOn()
+        tag("block-tiktok").assertIsOff().performClick()
+        tag("block-tiktok").assertIsOn()
+        picture("blocked-apps")
+        assertEquals("Instagram, TikTok and YouTube", model.blocked.names)
+        tag("block-maps").performClick()
+        assertEquals("Instagram, Maps and 2 more apps", model.blocked.names)
+        for (name in listOf("maps", "com.instagram.android", "com.google.android.youtube")) tag("block-$name").performClick()
+        // The last one stays.
+        tag("block-tiktok").performClick()
+        text("Keep at least one app here", substring = true).assertExists()
+        text("OK").performClick()
+        tag("block-tiktok").assertIsOn()
+        back()
+        text("Block TikTok").assertExists()
+        picture("blocked-settings")
+
+        // Still so after a restart, and TikTok now leads to an exercise.
+        launch(MainActivity.unlock(app, "tiktok"))
+        finishSession()
+        text("Open TikTok").assertExists()
+        text("Done").performClick()
+        rule.onNode(hasTestTag("lock-status") and hasContentDescription("TikTok is unlocked")).assertExists()
+    }
+
+    /** What this phone really has. */
+    @Test fun phoneListsItsApps() {
+        val apps = InstalledApps(app)
+        val names = apps.all().map { it.packageName }
+        assertTrue("$names", names.isNotEmpty())
+        for (never in listOf(app.packageName, "com.android.settings", apps.home())) assertTrue("$never can't be blocked", never !in names)
+        assertTrue(apps.title(names[0]) != null && apps.picture(names[0]) != null && apps.launcher(names[0]) != null)
+        assertNull(apps.title("not.installed"))
+    }
+
     @Test fun blockedAppStartsTheChosenSession() {
-        launch(MainActivity.unlock(app))
+        launch(MainActivity.unlock(app, "com.google.android.youtube"))
         tag("prompt").assertExists()
         assertEquals(model.unlockType, model.session?.type)
         skip()
         // Coming here again carries on with the same session.
         val before = model.session
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { model.startUnlockSession() }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { model.startUnlockSession(BlockedApp("com.instagram.android", "Instagram")) }
         assertEquals(before, model.session)
         text("Continue").performClick()
         finishSession()
+        // Only the way back to the app that was opened last.
+        text("Open Instagram").assertExists()
+        text("Open YouTube").assertDoesNotExist()
+        picture("finished-instagram")
         text("Done").performClick()
         // Once there is time left, it leads nowhere in particular.
         InstrumentationRegistry.getInstrumentation().runOnMainSync { model.startUnlockSession() }

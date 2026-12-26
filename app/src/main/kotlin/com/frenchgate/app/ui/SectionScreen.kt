@@ -36,7 +36,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frenchgate.app.AppModel
-import com.frenchgate.app.BlockedApp
 import com.frenchgate.app.art.Theme
 import com.frenchgate.app.art.ThemePack
 import com.frenchgate.core.Catalog
@@ -68,7 +67,7 @@ fun SectionScreen(model: AppModel, section: Section, open: (Screen) -> Unit, bac
         }
     }
     for (type in model.types(section)) SessionRow(model, type) { open(Screen.Editor(type)) }
-    GateButton("New session", isOutlined = true) {
+    GateButton("New exercise", isOutlined = true) {
         open(Screen.Editor(SessionType(name = "", section = section,
             direction = if (section == Section.COGNATES) SessionType.Direction.FRENCH_TO_ENGLISH else SessionType.Direction.ENGLISH_TO_FRENCH)))
     }
@@ -131,9 +130,9 @@ fun SessionEditor(model: AppModel, original: SessionType, close: () -> Unit) {
             close()
         }
     }) {
-        PageTitle(if (isNew) "New session" else "Edit session")
+        PageTitle(if (isNew) "New exercise" else "Edit exercise")
         FormGroup(
-            footer = if (available == 0) "Nothing matches these choices at level ${model.level}." else "$available exercises to draw from at level ${model.level}.",
+            footer = if (available == 0) "Nothing matches these choices at level ${model.level}." else "$available questions to draw from at level ${model.level}.",
             footerIsBad = available == 0,
         ) {
             BasicTextField(type.name, { type = type.copy(name = it) }, Modifier.fillMaxWidth().padding(vertical = 14.dp).testTag("name"), singleLine = true,
@@ -165,10 +164,10 @@ fun SessionEditor(model: AppModel, original: SessionType, close: () -> Unit) {
             ToggleRow("Repeat misses until right", type.repeatMissedWords) { type = type.copy(repeatMissedWords = it) }
         }
         FormGroup("Unlocking") {
-            ToggleRow("Unlocks ${BlockedApp.allNames}", type.unlocksApps) { type = type.copy(unlocksApps = it) }
+            ToggleRow("Unlocks ${model.blocked.names}", type.unlocksApps) { type = type.copy(unlocksApps = it) }
             if (type.unlocksApps) StepperRow("For ${type.unlockMinutes} minutes", type.unlockMinutes, SessionType.unlockMinutesRange, 5) { type = type.copy(unlockMinutes = it) }
         }
-        if (!isNew) GateButton("Delete session", isOutlined = true) { isDeleting = true }
+        if (!isNew) GateButton("Delete exercise", isOutlined = true) { isDeleting = true }
     }
     if (isDeleting) AlertDialog(
         { isDeleting = false }, containerColor = Theme.panel,

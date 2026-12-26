@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,11 +32,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -56,6 +61,8 @@ import com.frenchgate.app.art.ThemePack
 import com.frenchgate.core.Example
 import com.frenchgate.core.Section
 import com.frenchgate.core.TatoebaContent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private fun Context.open(intent: Intent) {
     try {
@@ -71,14 +78,15 @@ fun SettingsScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, ba
     val context = LocalContext.current
     PageTitle("Settings")
     FormGroup(footer = "Turn this off to use French Gate just for learning.") {
-        ToggleRow("Block ${BlockedApp.allNames}", model.blockingOn) { model.blockingOn = it }
+        ToggleRow("Block ${model.blocked.names}", model.blockingOn) { model.blockingOn = it }
+        if (model.blockingOn) FormLink("Choose apps to block", modifier = Modifier.testTag("blocked-apps")) { open(Screen.BlockedApps) }
     }
     if (model.blockingOn) FormGroup {
         val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isAllowed ->
             model.timeUpNoticeOn = isAllowed
             if (!isAllowed) model.errorMessage = "Notifications are off for French Gate. You can allow them in Android's settings, under Apps."
         }
-        model.unlockType?.let { current -> ChoiceRow("Session to unlock", current.id, model.unlockTypes.map { it.id to "${it.section.title}: ${it.name}" }) { model.useForUnlocking(it) } }
+        model.unlockType?.let { current -> ChoiceRow("Exercise to unlock", current.id, model.unlockTypes.map { it.id to "${it.section.title}: ${it.name}" }) { model.useForUnlocking(it) } }
         ToggleRow("Tell me when time is up", model.timeUpNoticeOn) {
             if (it && !TimeUpNotice.isAllowed(context)) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else model.timeUpNoticeOn = it
         }
@@ -131,7 +139,7 @@ fun SpeakerButton(speaker: Speaker, text: String) {
 
 /** How to let French Gate notice when a blocked app opens. */
 @Composable
-fun SetupScreen(isServiceOn: Boolean, back: () -> Unit) {
+fun SetupScreen(model: AppModel, isServiceOn: Boolean, back: () -> Unit) {
     val context = LocalContext.current
     val appInfo = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
     Page(back, spacing = 12.dp, bottom = {
@@ -143,7 +151,7 @@ fun SetupScreen(isServiceOn: Boolean, back: () -> Unit) {
         HostView(ThemePack.current.guardian, Modifier.size(110.dp))
         PageTitle("Set up blocking")
         Box(Modifier.fillMaxWidth().testTag("setup-status").panel()) {
-            if (isServiceOn) Label("Connected. ${BlockedApp.allNames} now need a session.", Icons.right, Theme.good, Theme.body)
+            if (isServiceOn) Label("Connected. You now need an exercise to open ${model.blocked.names}.", Icons.right, Theme.good, Theme.body)
             else Label("Not connected yet. It takes about two minutes, once.", Icons.circle, Theme.muted, Theme.body)
         }
         listOf(
@@ -151,7 +159,7 @@ fun SetupScreen(isServiceOn: Boolean, back: () -> Unit) {
             "If Android says no" to "Android first refuses this to apps that don't come from a store: it shows “Restricted setting” or “App was denied access”. Come back here and tap Open app info.",
             "Allow restricted settings" to "In App info, tap the three dots at the top right, then Allow restricted settings. The dots only appear after Android has refused once.",
             "Switch it on again" to "Go back to the accessibility settings and switch French Gate on.",
-            "Try it" to "Open ${BlockedApp.INSTAGRAM.title}. You should land back here in a session.",
+            "Try it" to "Open ${model.blocked.firstName}. You should land back here in an exercise.",
         ).forEachIndexed { index, (title, details) ->
             Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.panel(), Arrangement.spacedBy(14.dp)) {
                 Text("${index + 1}", Modifier.width(26.dp), style = Theme.title, color = Theme.accent, textAlign = TextAlign.Center)
@@ -161,8 +169,31 @@ fun SetupScreen(isServiceOn: Boolean, back: () -> Unit) {
                 }
             }
         }
-        Caption("Android's warning about full control is the same for every such app. French Gate is only told that ${BlockedApp.allNames} are on the screen. It can't read what they show, and it has no access to the internet. " +
+        Caption("Android's warning about full control is the same for every such app. French Gate is only told when the apps you block, or your home screen, are on the screen. It can't read what they show, and it has no access to the internet. " +
             "It only sees apps in the same user profile.\n\nTo stop blocking for a while, use the switch in Settings.", Modifier.padding(top = 4.dp), align = TextAlign.Center)
+    }
+}
+
+/** Every app on the phone, to choose which ones need a session. */
+@Composable
+fun BlockedAppsScreen(model: AppModel, back: () -> Unit) {
+    val phone = model.blocked.phone
+    // The chosen ones come first, and stay where they are while the screen is open.
+    val apps by produceState<List<BlockedApp>?>(null) {
+        val chosen = model.blocked.packages
+        value = withContext(Dispatchers.IO) { phone.all().sortedBy { it.packageName !in chosen } }
+    }
+    ListPage("Apps to block", if (apps == null) "Looking for your apps…" else "These stay closed until you finish an exercise. One exercise opens all of them.",
+        apps.orEmpty(), { it.packageName }, back) { app ->
+        val isBlocked = app.packageName in model.blocked.packages
+        Row(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            val picture by produceState<ImageBitmap?>(null, app.packageName) { value = withContext(Dispatchers.IO) { phone.picture(app.packageName)?.asImageBitmap() } }
+            Box(Modifier.size(40.dp)) { picture?.let { Image(it, null, Modifier.fillMaxSize()) } }
+            ToggleRow(app.title, isBlocked, Modifier.testTag("block-${app.packageName}")) {
+                if (it || model.blocked.canRemove(app.packageName)) model.blocked.set(app.packageName, it)
+                else model.errorMessage = "Keep at least one app here. To stop blocking altogether, use the switch in Settings."
+            }
+        }
     }
 }
 
