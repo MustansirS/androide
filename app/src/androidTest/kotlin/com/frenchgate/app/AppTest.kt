@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -614,7 +615,7 @@ class AppTest {
         app.microphone = { Silence(1) }
         app.ears = object : Ears {
             override fun prepare() = Unit
-            override fun listen(sound: Sound, expected: String, isStopped: () -> Boolean) = Heard(Spoken.lines.first { it.expected == expected }.say.lowercase(), expected)
+            override fun listen(sound: Sound, hint: String?, isStopped: () -> Boolean) = Heard(Spoken.lines.first { it.expected == hint }.say.lowercase(), hint!!)
         }
         try {
             launch()
@@ -644,11 +645,76 @@ class AppTest {
 
     /** The real thing: its library and French model load, and silence is not taken for words. */
     @Test fun earsHearNothingInSilence() {
-        assertEquals(Heard("", ""), VoskEars(app).listen(Silence(2), "le chat") { false })
+        val ears = VoskEars(app)
+        assertEquals(Heard("", ""), ears.listen(Silence(2), "le chat") { false })
+        assertEquals(Heard("", ""), ears.listen(Silence(2), null) { false })
+    }
+
+    @Test fun answeringBySpeaking() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(app.packageName, android.Manifest.permission.RECORD_AUDIO)
+        val (ears, microphone) = app.ears to app.microphone
+        var says = ""
+        app.microphone = { Silence(1) }
+        app.ears = object : Ears {
+            override fun prepare() = Unit
+            override fun listen(sound: Sound, hint: String?, isStopped: () -> Boolean): Heard {
+                assertNull("the answer must stay secret", hint)
+                while (says == "wait" && !isStopped()) Thread.sleep(20)
+                return Heard(says.replace("wait", "zut alors"), "")
+            }
+        }
+        set("blockingOn", false)
+        try {
+            launch()
+            open("sentences")
+            start("Into French")
+            assertTrue("off until it is turned on", !exists("microphone"))
+            text("Leave").performClick()
+            back()
+            rule.onNodeWithContentDescription("Settings").performClick()
+            text("Answer by speaking").press()
+            assertTrue(model.answersBySpeaking)
+            picture("speaking-setting")
+            back()
+
+            open("sentences")
+            start("Into French")
+            picture("speaking-button")
+            tag("microphone").performClick()
+            rule.waitUntil(5000) { says("I heard nothing") }
+            // It listens until it is stopped, and nothing else can be pressed meanwhile.
+            says = "wait"
+            tag("microphone").performClick()
+            rule.waitUntil(5000) { says("Listening…") }
+            text("I don't know").assertIsNotEnabled()
+            picture("speaking-listening")
+            tag("microphone").performClick()
+            rule.waitUntil(5000) { says("zut alors") }
+            assertNull("nothing is checked until the user says so", model.session!!.answeredIDs.firstOrNull())
+            picture("speaking-heard")
+            // A second try replaces the first, and is written like the right answer it sounds like.
+            val right = model.session!!.current!!.accepted[0]
+            says = right.lowercase().trimEnd('.', '!', '?', ' ')
+            tag("microphone").performClick()
+            rule.waitUntil(5000) { says(right) }
+            text("Check").performClick()
+            text("I was right").assertDoesNotExist()
+            text("Continue").performClick()
+            // Typing still works as before.
+            answer()
+            text("Continue").performClick()
+            text("Leave").performClick()
+            start("Into English")
+            assertTrue("the answer is in English", !exists("microphone"))
+        } finally {
+            app.ears = ears
+            app.microphone = microphone
+        }
     }
 
     @Test fun switchingThemes() {
         launch()
+        assertEquals("until another is chosen", "Transhumans", com.frenchgate.app.art.Theme.look.name)
         // Ends on Cyberpunk, so that the restart has something to remember.
         for (id in listOf(ThemeID.MEDIEVAL, ThemeID.OLYMPUS, ThemeID.ECLIPSE, ThemeID.TRANSHUMANS, ThemeID.CAT_KING, ThemeID.CYBERPUNK)) {
             rule.onNodeWithContentDescription("Settings").performClick()

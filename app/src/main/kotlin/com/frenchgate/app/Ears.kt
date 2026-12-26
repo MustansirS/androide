@@ -15,7 +15,7 @@ import org.vosk.LogLevel
 import org.vosk.Model
 import org.vosk.Recognizer
 
-/** What was understood: with any French word possible, and with the expected answer as a hint. */
+/** What was understood: with any French word possible, and with the expected answer as a hint if there was one. */
 data class Heard(val freely: String, val withHint: String)
 
 /** Sound at 16,000 samples a second. */
@@ -28,8 +28,11 @@ interface Sound : AutoCloseable {
 interface Ears {
     /** Gets ready ahead of time. Slow, so not for the main thread. */
     fun prepare()
-    /** Listens until the speaker falls silent, the sound ends or `isStopped`. Not for the main thread either. */
-    fun listen(sound: Sound, expected: String, isStopped: () -> Boolean): Heard
+    /**
+     * Listens until the speaker falls silent, the sound ends or `isStopped`. Not for the main thread either.
+     * @param hint the expected answer, to listen for it as well. It hides mistakes, so only the speaking test uses it.
+     */
+    fun listen(sound: Sound, hint: String?, isStopped: () -> Boolean): Heard
 }
 
 /** Uses Vosk and its French model, which come with the app: nothing is sent anywhere, and no other app is needed. */
@@ -60,24 +63,25 @@ class VoskEars(private val context: Context) : Ears {
         return folder
     }
 
-    override fun listen(sound: Sound, expected: String, isStopped: () -> Boolean): Heard =
-        Recognizer(model, RATE.toFloat()).use { free ->
-            Recognizer(model, RATE.toFloat(), JSONArray(hints(expected)).toString()).use { hinted ->
-                free.setEndpointerMode(Recognizer.EndpointerMode.LONG)
-                hinted.setEndpointerMode(Recognizer.EndpointerMode.LONG)
-                val parts = listOf(free to mutableListOf<String>(), hinted to mutableListOf())
-                val buffer = ShortArray(RATE / 10)
-                var left = RATE * MOST_SECONDS
-                while (left > 0 && !isStopped() && parts[0].second.all { it.isEmpty() }) {
-                    val count = sound.read(buffer)
-                    if (count < 1) break
-                    left -= count
-                    for ((ear, heard) in parts) if (ear.acceptWaveForm(buffer, count)) heard += text(ear.result)
-                }
-                val (freely, withHint) = parts.map { (ear, heard) -> (heard + text(ear.finalResult)).filter { it.isNotEmpty() }.joinToString(" ") }
-                Heard(freely, withHint)
+    override fun listen(sound: Sound, hint: String?, isStopped: () -> Boolean): Heard {
+        val ears = listOfNotNull(Recognizer(model, RATE.toFloat()), hint?.let { Recognizer(model, RATE.toFloat(), JSONArray(hints(it)).toString()) })
+        try {
+            ears.forEach { it.setEndpointerMode(Recognizer.EndpointerMode.LONG) }
+            val heard = ears.map { mutableListOf<String>() }
+            val buffer = ShortArray(RATE / 10)
+            var left = RATE * MOST_SECONDS
+            while (left > 0 && !isStopped() && heard[0].all { it.isEmpty() }) {
+                val count = sound.read(buffer)
+                if (count < 1) break
+                left -= count
+                for ((ear, parts) in ears.zip(heard)) if (ear.acceptWaveForm(buffer, count)) parts += text(ear.result)
             }
+            val texts = ears.zip(heard) { ear, parts -> (parts + text(ear.finalResult)).filter { it.isNotEmpty() }.joinToString(" ") }
+            return Heard(texts[0], texts.getOrElse(1) { "" })
+        } finally {
+            ears.forEach { it.close() }
         }
+    }
 
     /** "[unk]" stands for something that is none of the hints. */
     private fun text(result: String) = JSONObject(result).getString("text").replace(UNKNOWN, "…").trim()

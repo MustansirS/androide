@@ -16,6 +16,15 @@ class SpokenTest {
         }
     }
 
+    @Test fun answersAreWrittenAsTheySound() {
+        assertEquals("ils parlent", Spoken.written("ils parle", listOf("ils parlent")))
+        assertEquals("J'écris.", Spoken.written("j' écrit", listOf("J'écris.")))
+        // A mistake stays in the box as it was said.
+        assertEquals("la livre", Spoken.written("la livre", listOf("le livre", "un livre")))
+        assertEquals("j'ai un chat", Spoken.written("j' ai un chat", listOf("J'ai un chien.")))
+        assertEquals("", Spoken.written(" … ", listOf("un")))
+    }
+
     @Test fun soundsDifferent() {
         for ((heard, expected) in listOf(
             "la livre" to "le livre", "les livres" to "le livre", "un" to "une", "petit" to "petite", "ils sont" to "ils ont", "il parle" to "il parlait",
