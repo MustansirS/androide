@@ -20,6 +20,16 @@ object Spoken {
 
     fun matches(heard: String, expected: String) = sound(heard) == sound(expected)
 
+    /**
+     * What to put in the answer box. Whatever sounds like a right answer is written like it: nobody can hear that "parlent" ends in "ent".
+     * The iPhone also spells out numbers here; Vosk already does.
+     */
+    fun written(heard: String, accepted: List<String>): String {
+        val text = heard.replace("' ", "'").trim()
+        if (text.none { it.isLetterOrDigit() }) return ""
+        return accepted.firstOrNull { matches(text, it) } ?: text
+    }
+
     fun words(text: String): List<String> = text.lowercase().pieces { !it.isLetterOrDigit() }
 
     /** Roughly how a text sounds. Only good for comparing: digits stand for sounds that take several letters to write. */

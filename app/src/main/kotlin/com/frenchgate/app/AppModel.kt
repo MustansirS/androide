@@ -119,6 +119,15 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
             settings.edit().putBoolean(READS, on).apply()
         }
 
+    private var speakingState by mutableStateOf(settings.getBoolean(SPEAKS, false))
+    /** Shows a microphone button wherever the answer is in French. */
+    var answersBySpeaking
+        get() = speakingState
+        set(on) {
+            speakingState = on
+            settings.edit().putBoolean(SPEAKS, on).apply()
+        }
+
     private var orderState by mutableStateOf(WordList.Order.entries.firstOrNull { it.name == settings.getString(ORDER, null) } ?: WordList.Order.NEWEST)
     /** How the list of known words is sorted and split up. */
     var knownWordsOrder
@@ -419,6 +428,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         const val BLOCKING = "blockingOn"
         private const val NOTICE = "timeUpNotice"
         private const val READS = "readAnswersAloud"
+        private const val SPEAKS = "answersBySpeaking"
         private const val THEME = "theme"
         private const val LEVEL = "level"
         private const val ORDER = "knownWordsOrder"

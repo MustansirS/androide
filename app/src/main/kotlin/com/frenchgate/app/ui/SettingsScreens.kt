@@ -104,7 +104,9 @@ fun SettingsScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, ba
             context.open(Speaker.settings())
         }
     }
-    FormGroup("Speaking", "A trial, to find out whether answering out loud would work for you. Speech is understood on your phone by Vosk, which is free and open source.") {
+    FormGroup("Speaking", "Adds a microphone button wherever the answer is in French. What it hears goes into the answer box, so you can correct it before you check. " +
+        "The test shows how well your phone understands you. Vosk, which is free and open source, does that on the phone itself, without sending anything anywhere.") {
+        ToggleRow("Answer by speaking", model.answersBySpeaking) { model.answersBySpeaking = it }
         FormLink("Speaking test", modifier = Modifier.testTag("speaking-test")) { open(Screen.SpeakingTest) }
     }
     FormGroup("Sentences", TatoebaContent.CREDIT) {

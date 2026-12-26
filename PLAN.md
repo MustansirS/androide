@@ -6,7 +6,7 @@ Status: `[x]` built and tested in an emulator, `[ ]` not done.
 ## The same as on the iPhone
 - [x] All levels, sections, exercises, questions, accepted answers and checking rules. The questions and answers were compared with the iPhone's, about 278,000 lines: identical, apart from the order of nine participles
 - [x] Skills, reviews, streak, known words with their test, order and groups (gender, topic), words known from a right first try, example sentences for every word, word sort, "I was right", verb groups, tense tables
-- [x] The themes with all characters, moving pictures, mascots and an app icon each
+- [x] The themes with all characters, moving pictures, mascots and an app icon each. Transhumans is the standard one
 - [x] French read aloud, on by default
 - [x] Common English pairs are both right when the French allows it: "I finished" and "I've finished", "I eat" and "I'm eating", "must" and "have to", "his" and "her"
 - [x] English phrases of time and place may stand first or last, and in a correction right words in another place get a softer colour
@@ -36,7 +36,8 @@ Status: `[x]` built and tested in an emulator, `[ ]` not done.
 - [x] Blocking, unlocking and running out of time, with stand-in apps that carry the names of Instagram and YouTube
 - [x] Time-up notice, home screen widget (tap, tick, new word after ten minutes), icon change with each theme. The icon changes once you leave the app, because Android closes an app whose icon is switched off. It is also set right after an update, in case the update removed a theme
 - [x] Vosk with the 20 lines of the speaking test, read by five of the Mac's French voices: 95 of 100 judged rightly with the answer as a hint, 82 without. With the hint it often lets "un chien" pass for "un chat"
-- [ ] The speaking test on a real phone, with a real voice
+- [x] "Answer by speaking", as on the iPhone: off by default, only fills in the answer box, and listens without knowing the answer, because the hint hides mistakes
+- [ ] The speaking test and answering by speaking on a real phone, with a real voice
 - [ ] On the Pixel with GrapheneOS: blocking the real apps, a French voice, the widget on the lock screen, smoothness
 
 ## Later

@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -68,8 +69,10 @@ import com.frenchgate.core.Catalog
 import com.frenchgate.core.Example
 import com.frenchgate.core.Examples
 import com.frenchgate.core.Exercise
+import com.frenchgate.core.Language
 import com.frenchgate.core.Section
 import com.frenchgate.core.Slang
+import com.frenchgate.core.Spoken
 import com.frenchgate.core.Tense
 import com.frenchgate.core.Verb
 import com.frenchgate.core.VerbCatalog
@@ -113,6 +116,10 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
     val focus = remember { FocusRequester() }
     val now = answered
     val exercise = now?.exercise ?: model.session?.current
+    val listener = rememberListener(model, speaker, isWanted = model.answersBySpeaking)
+    val isListening = listener.phase != Listener.Phase.READY
+    var heardNothing by remember { mutableStateOf(false) }
+    val keyboard = LocalFocusManager.current
 
     fun readQuestion() {
         if (model.readsAloud) model.session?.current?.questionToSay?.let { speaker.say(it, wasAsked = false) }
@@ -139,8 +146,19 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
         if (text.isBlank()) focus.requestFocus() else submit(text)
     }
 
+    /** Only fills in the answer box. Checking it stays up to the user, so being misheard never counts. */
+    fun listen(current: Exercise) {
+        keyboard.clearFocus()
+        heardNothing = false
+        listener.listen(hint = null) { heard ->
+            val text = Spoken.written(heard.freely, current.accepted)
+            if (text.isEmpty()) heardNothing = true else typed = text
+        }
+    }
+
     fun next() {
         speaker.stop()
+        heardNothing = false
         if (model.session?.current == null) model.closeSession() else {
             answered = null
             typed = ""
@@ -176,8 +194,8 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
                     answered = now.copy(isOwnAnswer = true, verdict = Verdict.Correct(now.typed, emptyList()))
                 }
             } else {
-                GateButton("Check", isEnabled = typed.isNotBlank()) { check(typed) }
-                GateButton("I don't know", isOutlined = true) { submit("") }
+                GateButton("Check", isEnabled = typed.isNotBlank() && !isListening) { check(typed) }
+                GateButton("I don't know", isOutlined = true, isEnabled = !isListening) { submit("") }
             }
         }
     }) {
@@ -199,11 +217,24 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
                         .panel(if (isFocused) Theme.action else Theme.edge).testTag("answer").semantics { contentDescription = "Your answer" },
                     textStyle = Theme.field.copy(color = Theme.text), cursorBrush = SolidColor(Theme.action), maxLines = 4,
                     keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions { check(typed) },
+                    keyboardActions = KeyboardActions { check(typed) }, enabled = !isListening,
                 ) { field ->
-                    if (typed.isEmpty()) Text("Your answer", style = Theme.field, color = Theme.muted)
-                    field()
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            if (typed.isEmpty()) Text("Your answer", style = Theme.field, color = Theme.muted)
+                            field()
+                        }
+                        // Large enough to tap, without making the box higher.
+                        if (model.answersBySpeaking && exercise.answerLanguage == Language.FRENCH) IconButton(
+                            if (isListening) Icons.stop else Icons.microphone, if (isListening) "Stop listening" else "Answer by speaking",
+                            { if (isListening) listener.stop() else listen(exercise) }, Modifier.height(28.dp).wrapContentHeight(unbounded = true).testTag("microphone"))
+                    }
                 }
+                if (isListening || heardNothing) Caption(when (listener.phase) {
+                    Listener.Phase.READY -> "I heard nothing. Try again, or type it."
+                    Listener.Phase.PREPARING -> "Getting ready…"
+                    Listener.Phase.LISTENING -> "Listening… Tap the button when you are done."
+                }, Modifier.testTag("listening"), align = TextAlign.Center)
             }
         }
         if (now != null) {

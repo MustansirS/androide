@@ -17,7 +17,14 @@ import com.frenchgate.app.R
  * The themes to choose from. To add one: a case here, a `Look` below and a `ThemePack` in ThemePacks.kt.
  * The compiler points out whatever is missing.
  */
-enum class ThemeID { MEDIEVAL, CYBERPUNK, OLYMPUS, ECLIPSE, TRANSHUMANS, CAT_KING }
+enum class ThemeID {
+    TRANSHUMANS, MEDIEVAL, CYBERPUNK, OLYMPUS, ECLIPSE, CAT_KING;
+
+    companion object {
+        /** In use until the user chooses one. The manifest starts with its icon. */
+        val STANDARD = TRANSHUMANS
+    }
+}
 
 /** The fonts for headings, all free to use and share. Their licences are in assets/licences. */
 @OptIn(ExperimentalTextApi::class)
@@ -81,8 +88,8 @@ class Look(
             ThemeID.CAT_KING -> catKing
         }
 
-        /** Falls back to the first theme if the name is missing or from a newer version. */
-        fun saved(name: String?) = named(ThemeID.entries.firstOrNull { it.name == name } ?: ThemeID.MEDIEVAL)
+        /** Falls back to the standard theme if the name is missing or from a newer version. */
+        fun saved(name: String?) = named(ThemeID.entries.firstOrNull { it.name == name } ?: ThemeID.STANDARD)
 
         private val medieval = Look(
             id = ThemeID.MEDIEVAL, name = "Medieval", summary = "A storybook castle by moonlight", isDark = true,
@@ -147,7 +154,7 @@ class Look(
 
 /** The current theme's colours and fonts. Screens that read it are redrawn when it changes. */
 object Theme {
-    var look by mutableStateOf(Look.named(ThemeID.MEDIEVAL))
+    var look by mutableStateOf(Look.named(ThemeID.STANDARD))
 
     val background get() = look.background
     val backgroundEnd get() = look.backgroundEnd

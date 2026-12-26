@@ -43,13 +43,14 @@ Each section comes with ready-made exercises, and you can change, delete or add 
 
 - **Your skills** shows what is weak and what is strong, with an exercise made from your weak spots.
 - **Sort words** lets you swipe away words you already know. Words you get right on the first try in practice join them. They come back only as an occasional check, or when you test yourself on them.
-- **Speaking test** (in Settings) is a trial: say 20 things, four of them deliberately wrong, and see how well your phone understands you. It uses Vosk, which comes with the app and works without internet.
+- **Answer by speaking** (off until you turn it on in Settings) adds a microphone button wherever the answer is in French. It fills in the answer box and you check it yourself, so being misheard never counts against you. It goes by sound, so it can't tell "parle" from "parlent": what sounds right is written right.
+- **Speaking test** (in Settings): say 20 things, four of them deliberately wrong, and see how well your phone understands you. The results can be copied. Both use Vosk, which comes with the app and works without internet.
 - **Words you know** can be sorted from A to Z, grouped by gender or by 21 topics, and tested by kind or topic.
 - **Example sentences** with translations show every word in use, after you answer, on the card while you sort it, and in the list of words you know.
 - **Conjugation tables** appear after a verb answer, so you see the form among the others.
 - **French read aloud**, once the phone has [a French voice](#get-a-french-voice). Nothing is read by itself on silent or vibrate.
 - **A widget** shows a new word every ten minutes. Tap it for the next one, or tap its tick if you know the word.
-- **Six themes**, each with its own scene, characters, lettering and app icon: Medieval, Cyberpunk, Greek Myths, Eclipse, Transhumans and Cat King.
+- **Six themes**, each with its own scene, characters, lettering and app icon: Transhumans (the one you start with), Medieval, Cyberpunk, Greek Myths, Eclipse and Cat King.
 
 | A right answer | Whole sentences | Every tense | Sort words |
 |:-:|:-:|:-:|:-:|
