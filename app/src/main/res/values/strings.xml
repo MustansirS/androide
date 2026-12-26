@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">French Gate</string>
-    <string name="gate_service">Notices when Instagram or YouTube opens and, while they are locked, starts a French session instead. It is told about those apps only, and never what they show.</string>
+    <string name="gate_service">Notices when an app you chose to block opens and, while it is locked, starts a French exercise instead. It is told about those apps and your home screen only, and never what they show.</string>
     <string name="widget_name">French words</string>
     <string name="widget_description">Words you don\'t know well yet, with a new one every ten minutes. Tap for the next, or tick it if you know it.</string>
     <string name="widget_empty">Open French Gate once to get words.</string>

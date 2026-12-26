@@ -221,7 +221,7 @@ fun KnownWordsScreen(model: AppModel, back: () -> Unit) {
         listOf(group to null).filter { group.title.isNotEmpty() } + group.words.map { group to it }
     }
     ListPage("Words you know", if (all.isEmpty()) "Words you mark as known or get right first time are listed here."
-        else "These stay out of the widget and your sessions. Now and then one comes back as a check, and if you miss it, it returns to normal practice. Verbs you know are still conjugated.",
+        else "These stay out of the widget and your exercises. Now and then one comes back as a check, and if you miss it, it returns to normal practice. Verbs you know are still conjugated.",
         rows, { (group, word) -> "${group.title}/${word?.id}" }, back, if (all.isEmpty()) null else { { TestPanel(model, all, words.size, kinds, topic, { kinds = it }) { topic = it } } }) { (group, word) ->
         if (word == null) return@ListPage Text("${group.title} (${group.words.size})", Modifier.fillMaxWidth().padding(top = 10.dp).semantics { heading() }.testTag("group"), style = Theme.heading, color = Theme.text)
         val french = word.answers(Language.FRENCH)[0]

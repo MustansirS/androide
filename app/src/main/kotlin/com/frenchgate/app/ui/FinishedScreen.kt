@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frenchgate.app.AppModel
-import com.frenchgate.app.BlockedApp
 import com.frenchgate.app.Speaker
 import com.frenchgate.app.art.Mood
 import com.frenchgate.app.art.Theme
@@ -56,10 +55,11 @@ fun FinishedScreen(model: AppModel, speaker: Speaker, summary: AppModel.Summary)
     Page(null, bottom = {
         Column(Modifier.padding(20.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
             // The unlock was saved before this screen appeared.
-            if (summary.unlockedMinutes != null) for (app in BlockedApp.entries) GateButton("Open ${app.title}") {
-                app.launcher(context)?.let(context::startActivity) ?: run { model.errorMessage = "${app.title} isn't installed. Your time is still unlocked." }
+            val app = summary.sentBy.takeIf { summary.unlockedMinutes != null }
+            if (app != null) GateButton("Open ${app.title}") {
+                model.blocked.phone.launcher(app.packageName)?.let(context::startActivity) ?: run { model.errorMessage = "${app.title} isn't installed. Your time is still unlocked." }
             }
-            GateButton("Done", isOutlined = true) { model.closeSummary() }
+            GateButton("Done", isOutlined = app != null) { model.closeSummary() }
         }
     }) {
         Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {

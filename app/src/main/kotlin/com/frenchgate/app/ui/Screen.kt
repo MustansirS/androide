@@ -10,6 +10,7 @@ sealed interface Screen {
     @Serializable data object Home : Screen
     @Serializable data object Settings : Screen
     @Serializable data object Setup : Screen
+    @Serializable data object BlockedApps : Screen
     @Serializable data object Themes : Screen
     @Serializable data object OwnAnswers : Screen
     @Serializable data object Skills : Screen

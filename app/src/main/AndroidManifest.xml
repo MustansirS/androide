@@ -10,12 +10,16 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <!-- To open the unlocked apps, and to find a voice. -->
+    <!-- To list the apps that can be blocked, to leave out home screens, and to find a voice. -->
     <queries>
-        <package android:name="com.instagram.android" />
-        <package android:name="com.instagram.lite" />
-        <package android:name="com.google.android.youtube" />
-        <package android:name="app.revanced.android.youtube" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>

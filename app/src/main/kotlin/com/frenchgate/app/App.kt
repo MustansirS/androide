@@ -16,6 +16,10 @@ import kotlin.concurrent.thread
 class App : Application() {
     var storage = lazy { Storage(this) }
         private set
+    /** The app tests put in their own. */
+    var phoneApps: PhoneApps = InstalledApps(this)
+    private var lazyBlocked = lazy { BlockedApps(storage.value.settings, phoneApps) }
+    val blockedApps get() = lazyBlocked.value
     private var lazyModel = lazy { makeModel() }
     /** Made when a screen or widget first needs it; checking the lock does not. */
     val model get() = lazyModel.value
@@ -24,7 +28,7 @@ class App : Application() {
     var ears: Ears = VoskEars(this)
     var microphone: () -> Sound = ::Microphone
 
-    private fun makeModel() = AppModel(storage.value, object : Phone {
+    private fun makeModel() = AppModel(storage.value, blockedApps, object : Phone {
         override fun redrawWidgets() = WordWidget.redraw(this@App)
         override fun scheduleTimeUpNotice(unlock: Unlock?) = TimeUpNotice.schedule(this@App, unlock)
     }).also {
@@ -35,6 +39,7 @@ class App : Application() {
     /** Each app test gets its own empty storage. */
     fun useTestStorage(name: String) {
         storage = lazy { Storage(this, name) }
+        lazyBlocked = lazy { BlockedApps(storage.value.settings, phoneApps) }
         lazyModel = lazy { makeModel() }
     }
 

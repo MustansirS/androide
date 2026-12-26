@@ -1,6 +1,6 @@
 # Androïde: French Gate for Android
 
-**Instagram and YouTube stay closed until you finish a short French session.** Finish one and both open for 15 minutes. You can also turn the blocking off and use the app just to learn French.
+**Instagram, YouTube or any other apps you choose stay closed until you finish a short French exercise.** Finish one and they all open for 15 minutes. You can also turn the blocking off and use the app just to learn French.
 
 Everything works offline and stays on the phone. The app has no internet permission, needs no account and no Google services, and so suits GrapheneOS. It is a personal app, installed from a file.
 
@@ -16,7 +16,7 @@ It is the twin of the iPhone app, [pomme](https://github.com/MustansirS/pomme), 
 
 ### Nine sections, five levels
 
-One switch on the home screen sets the level for the whole app, from A1 to C1. You see exercises at your level and below. This is how many there are:
+One switch on the home screen sets the level for the whole app, from A1 to C1. You see questions at your level and below. This is how many there are:
 
 | Section | What you practise | A1 | A2 | B1 | B2 | C1 |
 |---|---|--:|--:|--:|--:|--:|
@@ -28,20 +28,20 @@ One switch on the home screen sets the level for the whole app, from A1 to C1. Y
 | Cognates and faux amis | Friends and false friends | 16 | 37 | 54 | 66 | 72 |
 | Grammar | 17 topics, from articles to the subjunctive | 39 | 94 | 144 | 169 | 175 |
 | Sentences | Whole sentences, both ways | 543 | 1,136 | 1,676 | 2,116 | 2,145 |
-| Mixed | Any of the above in one session | | | | | |
+| Mixed | Any of the above in one exercise | | | | | |
 
-### Sessions you can shape
+### Exercises you can shape
 
-Each section comes with ready-made sessions, and you can change, delete or add your own. A session has:
+Each section comes with ready-made exercises, and you can change, delete or add your own. An exercise has:
 
-- 1 to 50 exercises, in either direction or both
+- 1 to 50 questions, in either direction or both
 - its own topics, and for verbs its own tenses and verb groups
 - relaxed, normal or strict checking
 - 5 to 120 minutes of unlocked time, or none if it is only for practice
 
 ### The rest
 
-- **Your skills** shows what is weak and what is strong, with a session made from your weak spots.
+- **Your skills** shows what is weak and what is strong, with an exercise made from your weak spots.
 - **Sort words** lets you swipe away words you already know. Words you get right on the first try in practice join them. They come back only as an occasional check, or when you test yourself on them.
 - **Speaking test** (in Settings) is a trial: say 20 things, four of them deliberately wrong, and see how well your phone understands you. It uses Vosk, which comes with the app and works without internet.
 - **Words you know** can be sorted from A to Z, grouped by gender or by 21 topics, and tested by kind or topic.
@@ -76,14 +76,16 @@ It takes about two minutes, once. The app shows the same steps under **Finish se
 2. Android probably says "Restricted setting" or "App was denied access" the first time, because the app doesn't come from a store. Go back to French Gate and tap **Open app info**.
 3. Tap the three dots at the top right, then **Allow restricted settings**. The dots only appear after Android has refused once.
 4. Go back to the accessibility settings and switch French Gate on. Tap **Allow**.
-5. Open Instagram. You should land in a French session.
+5. Open Instagram. You should land in a French exercise.
+
+Instagram and YouTube are blocked to start with. To change that, go to **Settings › Choose apps to block**. Settings, the phone app, home screens and keyboards are not in the list, because blocking them could lock you out.
 
 ```mermaid
 flowchart LR
-    A[Instagram or YouTube<br>is on the screen] --> B{Time left?}
+    A[A blocked app<br>is on the screen] --> B{Time left?}
     B -- Yes --> C[It stays open]
-    B -- No --> D[French Gate starts a session]
-    D -- Finished --> E[Both apps open<br>for the time you earned]
+    B -- No --> D[French Gate starts an exercise]
+    D -- Finished --> E[All of them open<br>for the time you earned]
     E -- Time runs out --> B
     D -- Left early --> F[Still locked. You can carry on<br>within 10 minutes]
 ```
@@ -105,8 +107,8 @@ Any other speech app with a French voice should work too.
 - **New material** comes from your own level first.
 - **Reviews** come back after a day, then less and less often. Something counts as *learned* once you have got it right three times over at least four days, or for a single word, as soon as you get it right on the first try.
 - **Skills** such as "Imparfait" or "Nouns: Gender" get a score in which recent answers count more. They are shared: missing the imparfait in Verbs also brings up sentences that use it.
-- **Lean towards**, in the session editor, sets the mix: balanced, weak spots, new material or reviews.
-- Only the **first try** counts. Unless you turn it off, a missed exercise returns later in the same session until it is right.
+- **Lean towards**, in the exercise editor, sets the mix: balanced, weak spots, new material or reviews.
+- Only the **first try** counts. Unless you turn it off, a missed question returns later in the same exercise until it is right.
 
 ## How answers are checked
 
@@ -125,7 +127,7 @@ For sentences, any correct wording should count. The app works out question form
 | | iPhone | Android |
 |---|---|---|
 | Blocking | A Shortcuts automation, when an app opens | An accessibility service, when an app opens and when time runs out while you use it |
-| Blocked apps | Those you choose in Shortcuts | Instagram, Instagram Lite, YouTube, and YouTube from ReVanced |
+| Blocked apps | Those you choose in Shortcuts | Those you choose in the app. Instagram and YouTube to start with, also as Instagram Lite and from ReVanced |
 | French voice | Built in | From a speech app |
 | Widget | Lock Screen and Home Screen | Home screen, and lock screens that take widgets |
 | Fonts | Apple's | Free ones that look similar |
@@ -137,7 +139,8 @@ Progress is not shared between the two.
 
 Android warns that an accessibility service can have "full control". It says that about every such app. What French Gate really asks for is in [`gate_service.xml`](app/src/main/res/xml/gate_service.xml) and the [manifest](app/src/main/AndroidManifest.xml):
 
-- Android only tells it about the four blocked apps, and not about any other.
+- Android only tells it about the apps you block and the home screen, and not about any other. It needs the home screen to tell an open app from its widget.
+- It can see which apps are installed, to list them for you.
 - It does not ask to read what is on the screen.
 - It has no internet permission, so it cannot send anything anywhere.
 - Its other permissions are for the optional "time is up" notice and for the microphone, which it asks for when you first speak. Android shows a green dot whenever the microphone is on.
@@ -180,7 +183,7 @@ Apart from Google's own Android libraries and Kotlin's JSON library, it uses [Vo
 | Correct a word's topics or gender | Edit `content/words.tsv`: `French\|topic;topic\|gender\|singular of a plural`. Every new word needs a line, and the tests name any that is missing |
 | Add words | Add `french = english` lines to `content/vocabulary.txt`. Separate several right answers with ` / ` |
 | Correct a sentence, or accept more answers | Edit `content/more_answers.tsv`. Its first lines explain the format |
-| Block another app | Add its package name in `BlockedApp.kt`, `gate_service.xml` and the manifest |
+| Change which apps are blocked at first | `STANDARD` in `BlockedApp.kt`, and `gate_service.xml` |
 | Add a theme | A name and colours in `art/Theme.kt`, a scene and cast in `art/ThemePacks.kt`, and an icon in the manifest |
 | Make an app icon | `swift tools/icons.swift OUT_FOLDER PICTURE...` fits square pictures into Android's round icons |
 
@@ -200,11 +203,11 @@ The app has been tested in emulators with Android 10 and Android 17, with stand-
 
 ## Limits
 
-- Websites and other YouTube apps, such as NewPipe, are not blocked.
+- Websites are not blocked, unless you block the browser itself.
 - If time runs out while a video plays untouched, the gate may only close at the next touch.
 - Only apps in the same user profile are blocked.
 - **Force stop** in Android's app settings switches the blocking off. The home screen then says so.
-- There is no export of your progress yet, B1 and above have few exercises in some topics, and there is no C2.
+- There is no export of your progress yet, B1 and above have few questions in some topics, and there is no C2.
 
 ## Credits and licences
 
