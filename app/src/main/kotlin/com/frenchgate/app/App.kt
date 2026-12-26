@@ -20,6 +20,9 @@ class App : Application() {
     /** Made when a screen or widget first needs it; checking the lock does not. */
     val model get() = lazyModel.value
     val speaker by lazy { Speaker(this) }
+    /** The app tests put in their own ears and sound. */
+    var ears: Ears = VoskEars(this)
+    var microphone: () -> Sound = ::Microphone
 
     private fun makeModel() = AppModel(storage.value, object : Phone {
         override fun redrawWidgets() = WordWidget.redraw(this@App)

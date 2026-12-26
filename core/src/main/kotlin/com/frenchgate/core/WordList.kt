@@ -4,8 +4,8 @@ enum class Gender { MASCULINE, FEMININE, BOTH }
 
 /** What a list needs to know about a word besides its meaning. */
 class WordFacts(
-    /** What the word is about, such as "Food and drink". */
-    val topic: String,
+    /** What the word is about, such as "Food and drink". The main one comes first. */
+    val topics: List<String>,
     /** Only nouns have one. A plural has the gender of its singular. */
     val gender: Gender?,
     /** Only for a word taught in the plural, whether or not the app teaches the singular too. */
@@ -29,7 +29,8 @@ object WordList {
     fun arrange(words: List<Entry>, order: Order, by: Grouping): List<Group> {
         val sorted = pluralsBesideSingulars(if (order == Order.NEWEST) words else words.map { it to sortKey(it) }
             .sortedWith(compareBy({ it.second[0] }, { it.second[1] }, { it.second[2] })).map { it.first })
-        val groups = sorted.groupBy { title(it, by) }
+        // A word with several topics stands under each of them.
+        val groups = sorted.flatMap { word -> titles(word, by).map { it to word } }.groupBy({ it.first }, { it.second })
         val titles = when (by) {
             Grouping.NONE -> listOf("")
             Grouping.GENDER -> listOf("Masculine nouns", "Feminine nouns", "Nouns that can be both", "Other words")
@@ -38,15 +39,15 @@ object WordList {
         return titles.mapNotNull { title -> groups[title]?.let { Group(title, it) } }
     }
 
-    private fun title(word: Entry, by: Grouping) = when (by) {
-        Grouping.NONE -> ""
-        Grouping.TOPIC -> word.facts?.topic ?: OWN_WORDS
-        Grouping.GENDER -> when (word.facts?.gender) {
+    private fun titles(word: Entry, by: Grouping) = when (by) {
+        Grouping.NONE -> listOf("")
+        Grouping.TOPIC -> word.facts?.topics ?: listOf(OWN_WORDS)
+        Grouping.GENDER -> listOf(when (word.facts?.gender) {
             Gender.MASCULINE -> "Masculine nouns"
             Gender.FEMININE -> "Feminine nouns"
             Gender.BOTH -> "Nouns that can be both"
             null -> "Other words"
-        }
+        })
     }
 
     private const val OWN_WORDS = "Your own words"
@@ -66,14 +67,14 @@ object WordList {
         return listOf(plain.drop(start.length), if (word.facts?.singular == null) "0" else "1", word.shown)
     }
 
-    /** By the word as it is shown. Each line: `French|topic|gender|singular`. */
+    /** By the word as it is shown. Each line: `French|topic;topic|gender|singular`. */
     internal val facts: Map<String, WordFacts> by lazy {
         Content.text("words.tsv").lineSequence().filter { it.isNotEmpty() && !it.startsWith("#") }.map { it.split('|') }.associate { fields ->
             val gender = when (fields.getOrNull(2)) { "m" -> Gender.MASCULINE; "f" -> Gender.FEMININE; "mf" -> Gender.BOTH; else -> null }
-            fields[0] to WordFacts(fields[1], gender, fields.getOrNull(3))
+            fields[0] to WordFacts(fields[1].split(';'), gender, fields.getOrNull(3))
         }
     }
 
     /** Every topic in alphabetical order. */
-    val topics: List<String> by lazy { facts.values.map { it.topic }.distinct().sorted() }
+    val topics: List<String> by lazy { facts.values.flatMap { it.topics }.distinct().sorted() }
 }

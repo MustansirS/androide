@@ -2,6 +2,7 @@ package com.frenchgate.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class WordListTest {
     private val Entry.french get() = answers(Language.FRENCH)[0]
@@ -11,15 +12,16 @@ class WordListTest {
 
     @Test fun everyWordHasATopicAndEveryNounAGender() {
         assertEquals(Catalog.wordsToSort.map { it.french }.toSet(), WordList.facts.keys)
-        assertEquals(20, WordList.topics.size)
+        assertEquals(21, WordList.topics.size)
         for (word in Catalog.wordsToSort) {
             val facts = word.facts!!
+            assertTrue(facts.topics.size in 1..3 && facts.topics.distinct() == facts.topics, word.french)
             assertEquals(word.wordKind == WordKind.NOUNS, facts.gender != null, word.french)
             if (word.french.startsWith("le ")) assertEquals(Gender.MASCULINE, facts.gender, word.french)
             if (word.french.startsWith("la ")) assertEquals(Gender.FEMININE, facts.gender, word.french)
             assertEquals(word.french.startsWith("les "), facts.singular != null, word.french)
             // Otherwise the two could never stand side by side.
-            WordList.facts[facts.singular]?.let { assertEquals(it.topic to it.gender, facts.topic to facts.gender, word.french) }
+            WordList.facts[facts.singular]?.let { assertEquals(it.topics to it.gender, facts.topics to facts.gender, word.french) }
         }
     }
 
@@ -34,7 +36,7 @@ class WordListTest {
         val some = words("les vacances", "l'eau", "manger", "le pain", "l'élève", "l'échapper belle")
         assertEquals(listOf("# Masculine nouns", "le pain", "# Feminine nouns", "l'eau", "les vacances", "# Nouns that can be both", "l'élève", "# Other words", "l'échapper belle", "manger"),
             arranged(some, WordList.Order.ALPHABETICAL, WordList.Grouping.GENDER))
-        assertEquals(listOf("# Food and drink", "l'eau", "manger", "le pain", "# Sayings", "l'échapper belle", "# School and work", "l'élève", "# Town and travel", "les vacances"),
+        assertEquals(listOf("# Arts and leisure", "les vacances", "# Everyday actions", "manger", "# Food and drink", "l'eau", "manger", "le pain", "# Sayings", "l'échapper belle", "# School and work", "l'élève", "# Town and travel", "les vacances"),
             arranged(some, WordList.Order.NEWEST, WordList.Grouping.TOPIC))
     }
 

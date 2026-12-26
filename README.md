@@ -43,7 +43,8 @@ Each section comes with ready-made sessions, and you can change, delete or add y
 
 - **Your skills** shows what is weak and what is strong, with a session made from your weak spots.
 - **Sort words** lets you swipe away words you already know. Words you get right on the first try in practice join them. They come back only as an occasional check, or when you test yourself on them.
-- **Words you know** can be sorted from A to Z, grouped by gender or by one of 20 topics, and tested by kind or topic.
+- **Speaking test** (in Settings) is a trial: say 20 things, four of them deliberately wrong, and see how well your phone understands you. It uses Vosk, which comes with the app and works without internet.
+- **Words you know** can be sorted from A to Z, grouped by gender or by 21 topics, and tested by kind or topic.
 - **Example sentences** with translations show every word in use, after you answer, on the card while you sort it, and in the list of words you know.
 - **Conjugation tables** appear after a verb answer, so you see the form among the others.
 - **French read aloud**, once the phone has [a French voice](#get-a-french-voice). Nothing is read by itself on silent or vibrate.
@@ -139,7 +140,7 @@ Android warns that an accessibility service can have "full control". It says tha
 - Android only tells it about the four blocked apps, and not about any other.
 - It does not ask to read what is on the screen.
 - It has no internet permission, so it cannot send anything anywhere.
-- Its only other permissions are for the optional "time is up" notice.
+- Its other permissions are for the optional "time is up" notice and for the microphone, which it asks for when you first speak. Android shows a green dot whenever the microphone is on.
 
 Android may include the app's progress in the phone's own backups, if you have those switched on.
 
@@ -170,13 +171,13 @@ tools/                Scripts for tests and icons
 PLAN.md               What is built, what is untested, and what differs from the iPhone
 ```
 
-Apart from Google's own Android libraries and Kotlin's JSON library, it uses no other code.
+Apart from Google's own Android libraries and Kotlin's JSON library, it uses [Vosk](https://alphacephei.com/vosk/) with its small French model to understand speech. These make up most of the app's 58 MB.
 
 ## Change things
 
 | To | Do this |
 |---|---|
-| Correct a word's topic or gender | Edit `content/words.tsv`: `French\|topic\|gender\|singular of a plural`. Every new word needs a line, and the tests name any that is missing |
+| Correct a word's topics or gender | Edit `content/words.tsv`: `French\|topic;topic\|gender\|singular of a plural`. Every new word needs a line, and the tests name any that is missing |
 | Add words | Add `french = english` lines to `content/vocabulary.txt`. Separate several right answers with ` / ` |
 | Correct a sentence, or accept more answers | Edit `content/more_answers.tsv`. Its first lines explain the format |
 | Block another app | Add its package name in `BlockedApp.kt`, `gate_service.xml` and the manifest |
@@ -209,6 +210,7 @@ The app has been tested in emulators with Android 10 and Android 17, with stand-
 
 - Most sentences come from [Tatoeba](https://tatoeba.org), written and translated by its volunteers, under [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Some were given extra accepted answers.
 - The fonts are Libre Bodoni, Barlow Condensed, Marcellus and Jost, under the SIL Open Font License. The licences are in `app/src/main/assets/licences`.
+- Speech is understood by [Vosk](https://alphacephei.com/vosk/) and its model `vosk-model-small-fr-0.22`, under the Apache License 2.0. The licence is in `app/src/main/assets/licences`.
 - The pictures in Greek Myths were bought from the Etsy seller terrafique. **Keep this repository private** until that licence has been checked for sharing. The original files are not in it.
 - The characters in Transhumans are drawn by [Pablo Stanley](https://www.transhumans.xyz), who gave them away under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The colours were added for this app.
 - The characters in Cat King are by Josef Sparrow ([facesfilledwithflies](https://www.deviantart.com/facesfilledwithflies)), used with his permission. They remain his, all rights reserved, so ask him before using them in anything else.

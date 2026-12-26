@@ -15,6 +15,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        // The speech library is large, and these two cover all phones.
+        ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -31,6 +33,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures.compose = true
+    packaging.jniLibs.useLegacyPackaging = true
     dependenciesInfo.includeInApk = false
 }
 
@@ -41,6 +44,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.core:core-ktx:1.20.0")
+    // Understands speech without internet. Its French model is in src/main/assets.
+    implementation("com.alphacephei:vosk-android:0.3.75")
     androidTestImplementation(compose)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

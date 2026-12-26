@@ -44,6 +44,7 @@ import com.frenchgate.app.ui.SettingsScreen
 import com.frenchgate.app.ui.SetupScreen
 import com.frenchgate.app.ui.SkillsScreen
 import com.frenchgate.app.ui.SortScreen
+import com.frenchgate.app.ui.SpeakingTestScreen
 import com.frenchgate.app.ui.TextButton
 import com.frenchgate.app.ui.ThemesScreen
 import com.frenchgate.app.ui.WordSheet
@@ -141,6 +142,7 @@ private fun Root(app: App, isServiceOn: Boolean) {
                         Screen.Skills -> SkillsScreen(model, back)
                         Screen.Sort -> SortScreen(model, speaker, open, back)
                         Screen.KnownWords -> KnownWordsScreen(model, back)
+                        Screen.SpeakingTest -> SpeakingTestScreen(model, speaker, back)
                         is Screen.OfSection -> SectionScreen(model, target.section, open, back)
                         is Screen.Editor -> SessionEditor(model, target.type, back)
                     }

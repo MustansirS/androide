@@ -41,7 +41,7 @@ object KnownWordTest {
     /** Whether a word is of the chosen kinds and topic. */
     fun asks(word: Entry, type: SessionType): Boolean {
         val (kinds, topics) = type.topics.orEmpty().partition { name -> WordKind.entries.any { it.name == name } }
-        return (kinds.isEmpty() || word.wordKind.name in kinds) && (topics.isEmpty() || word.facts?.topic in topics)
+        return (kinds.isEmpty() || word.wordKind.name in kinds) && (topics.isEmpty() || word.facts?.topics.orEmpty().any { it in topics })
     }
 
     /** The words that have gone longest without a question come first, so that tests work through all of them. */
