@@ -177,7 +177,7 @@ data class LearningProgress(val toRetry: Int, val onTheWay: Int, val learned: In
  * What the user says about a word, kept apart from what practice shows.
  * @property isKnown `false` means the user said they don't know it.
  * @property checkDue when a known word may come back as a check question.
- * @property fromPractice whether a right answer in practice made the word known, rather than the user saying so.
+ * @property fromPractice whether the mark comes from practice or from going through the known words, rather than from sorting.
  */
 @Serializable
 data class WordMark(val isKnown: Boolean, val date: Long, val checkDue: Long = date + FIRST_CHECK, val fromPractice: Boolean = false) {
@@ -195,6 +195,13 @@ data class WordMark(val isKnown: Boolean, val date: Long, val checkDue: Long = d
             correct -> old.copy(checkDue = now + LATER_CHECKS)
             else -> null
         }
+
+        /**
+         * The mark after the user looked at a known word again and said whether they still remember it.
+         * Forgetting one doesn't make the word sort easier.
+         */
+        fun recalled(old: WordMark?, remembers: Boolean, now: Long): WordMark? =
+            if (remembers) updated(old, true, true, now) else WordMark(false, now, fromPractice = true)
     }
 }
 

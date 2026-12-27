@@ -35,6 +35,8 @@ import com.frenchgate.app.ui.BlockedAppsScreen
 import com.frenchgate.app.ui.FinishedScreen
 import com.frenchgate.app.ui.HomeScreen
 import com.frenchgate.app.ui.KnownWordsScreen
+import com.frenchgate.app.ui.LearningWordsScreen
+import com.frenchgate.app.ui.RecallScreen
 import com.frenchgate.app.ui.Motion
 import com.frenchgate.app.ui.OwnAnswersScreen
 import com.frenchgate.app.ui.Screen
@@ -143,7 +145,9 @@ private fun Root(app: App, isServiceOn: Boolean) {
                         Screen.OwnAnswers -> OwnAnswersScreen(model, back)
                         Screen.Skills -> SkillsScreen(model, back)
                         Screen.Sort -> SortScreen(model, speaker, open, back)
-                        Screen.KnownWords -> KnownWordsScreen(model, back)
+                        Screen.KnownWords -> KnownWordsScreen(model, open, back)
+                        is Screen.Learning -> LearningWordsScreen(model, target.level, back)
+                        is Screen.Recall -> RecallScreen(model, speaker, target.type, back)
                         Screen.SpeakingTest -> SpeakingTestScreen(model, speaker, back)
                         is Screen.OfSection -> SectionScreen(model, target.section, open, back)
                         is Screen.Editor -> SessionEditor(model, target.type, back)

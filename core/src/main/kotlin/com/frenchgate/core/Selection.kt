@@ -9,7 +9,7 @@ object EntrySelector {
      * Shares the session between due reviews, weak skills and new material, as `focus` says.
      * If one of them runs short, the others fill its places, then the least recently seen.
      * Words the user marked as known stay out, except for one check question now and then,
-     * or when nothing else is left.
+     * or when nothing else is left. Words they said they don't know get up to half of what reviews and weak skills leave.
      * The chosen entries come back in random order. A small pool gives a shorter session.
      */
     fun select(
@@ -34,6 +34,9 @@ object EntrySelector {
         val (strong, other) = unseen.partition { entry -> entry.skills.firstOrNull()?.let { skills.standing(it) == SkillScore.Standing.STRONG } ?: false }
         val new = inOrder(other, random) + inOrder(strong, random)
 
+        // What the user said they don't know, the longest waiting first.
+        val asked = unseen.filter { it.id in marks }.sortedBy { marks.getValue(it.id).date }
+
         val chosen = mutableListOf<Entry>()
         val taken = mutableSetOf<String>()
         fun take(limit: Int, source: List<Entry>) {
@@ -50,6 +53,7 @@ object EntrySelector {
         take(1, checks)
         take(dueShare, due)
         take(weakShare, weak)
+        take((count - chosen.size + 1) / 2, asked)
         take(count - dueShare - weakShare, new)
         for (source in listOf(due, weak, new, early, known)) take(count, source)
         return chosen.shuffled(random)
@@ -124,7 +128,7 @@ object WordSorter {
 
     /** Why a level has nothing left to sort. Only someone who knows all its words is told so. */
     fun finishedNote(level: Level, marks: Map<String, WordMark>, records: Map<String, ReviewRecord>): String {
-        val toLearn = Catalog.wordsToSort.count { (it.level ?: Level.A1) == level && marks[it.id]?.isKnown != true && records[it.id]?.isLearned != true }
+        val toLearn = LearningWords.list(level, marks, records).size
         return if (toLearn == 0) "You already know all the words in our word bank that you should probably know at this level."
         else "You've sorted all the $level words in our word bank. You are still learning $toLearn of them."
     }

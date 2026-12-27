@@ -28,6 +28,8 @@ import com.frenchgate.core.WordMark
 import com.frenchgate.core.WordSorter
 import com.frenchgate.core.WordTurn
 import com.frenchgate.core.readJson
+import com.frenchgate.core.LearningWords
+import com.frenchgate.core.practisesLearningWords
 import com.frenchgate.core.testsKnownWords
 import com.frenchgate.core.writeJson
 import com.frenchgate.core.WordList
@@ -167,8 +169,10 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
             settings.edit().putString(SORT_ONLY, new?.name).apply()
         }
 
-    /** Set when the chosen level has no words left to sort: the level, and a note about it. */
-    var finishedLevel by mutableStateOf<Pair<Level, String>?>(null)
+    class FinishedLevel(val level: Level, val note: String, val isLearningSome: Boolean)
+
+    /** Set when the chosen level has no words left to sort. */
+    var finishedLevel by mutableStateOf<FinishedLevel?>(null)
 
     init {
         Theme.look = Look.saved(settings.getString(THEME, null))
@@ -215,6 +219,9 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         get() = marks.entries.filter { it.value.isKnown }.sortedWith(compareByDescending<Map.Entry<String, WordMark>> { it.value.date }.thenByDescending { it.key })
             .mapNotNull { Catalog.wordToKnow(it.key) }
 
+    /** Said not to be known, or met in an exercise, and not known since. The latest first. */
+    val learningWords: List<Entry> get() = LearningWords.list(null, marks, records)
+
     /** Where the word sort is now; the widget uses the same level. */
     val sortLevel get() = WordSorter.level(level, marks)
 
@@ -222,7 +229,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
     fun nextWordToSort(): Entry? {
         sortOnly?.let { only ->
             WordSorter.unsorted(only, marks, records).randomOrNull()?.let { return it }
-            finishedLevel = only to WordSorter.finishedNote(only, marks, records)
+            finishedLevel = FinishedLevel(only, WordSorter.finishedNote(only, marks, records), LearningWords.list(only, marks, records).isNotEmpty())
             sortOnly = null
         }
         return WordSorter.next(sortLevel, marks, records, Random)
@@ -232,6 +239,29 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
 
     /** Back to normal practice, as if it had never been marked. */
     fun removeMark(id: String) = save { setMark(id, null) }
+
+    /** What the user said about a known word, and how things were before. */
+    class Recalled(val word: Entry, val remembers: Boolean, internal val mark: WordMark?, internal val record: ReviewRecord?)
+
+    fun wordsToRecall(type: SessionType): List<Entry> = KnownWordTest.inOrder(type, marks)
+
+    /** A forgotten word returns to practice and to the widget. */
+    fun recall(word: Entry, remembers: Boolean): Recalled {
+        val before = Recalled(word, remembers, marks[word.id], records[word.id])
+        val now = clock()
+        save {
+            setMark(word.id, WordMark.recalled(before.mark, remembers, now))
+            if (!remembers && before.record != null) setRecord(word.id, ReviewRecord.updated(before.record, false, now))
+        }
+        return before
+    }
+
+    fun undo(recalled: Recalled) {
+        save {
+            setMark(recalled.word.id, recalled.mark)
+            recalled.record?.let { setRecord(recalled.word.id, it) }
+        }
+    }
 
     fun openWord(id: String?) {
         openedWord = id?.let(Catalog::wordToKnow)
@@ -291,6 +321,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         sentBy = null
         if (!canResume(type)) {
             val entries = if (type.testsKnownWords) KnownWordTest.entries(type, marks, Random)
+                else if (type.practisesLearningWords) LearningWords.entries(type, marks, records, Random)
                 else EntrySelector.select(type.wordCount, Catalog.entries(type, level), records, skills, type.focus, marks, clock(), Random)
             if (entries.isEmpty()) {
                 errorMessage = if (type.testsKnownWords) "None of the words you know are of this kind." else "This exercise has no questions at level $level. Edit it to include more."

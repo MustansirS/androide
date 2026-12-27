@@ -46,10 +46,13 @@ object KnownWordTest {
 
     /** The words that have gone longest without a question come first, so that tests work through all of them. */
     fun entries(type: SessionType, marks: Map<String, WordMark>, random: Random): List<Entry> =
+        inOrder(type, marks).take(type.wordCount).shuffled(random)
+
+    /** Every known word of the chosen kinds and topic, the one longest without a question first. */
+    fun inOrder(type: SessionType, marks: Map<String, WordMark>): List<Entry> =
         marks.entries.filter { it.value.isKnown }.sortedWith(compareBy({ it.value.checkDue }, { it.key }))
             .mapNotNull { Catalog.wordToKnow(it.key) }
             .filter { asks(it, type) }
-            .take(type.wordCount).shuffled(random)
 }
 
 val SessionType.testsKnownWords get() = id == KnownWordTest.ID

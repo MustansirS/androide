@@ -183,6 +183,21 @@ class WordTest {
         assertEquals(listOf(words[0]), KnownWordTest.entries(KnownWordTest.type(emptySet(), 50, SessionType.Direction.MIXED), few, Random))
     }
 
+    @Test fun rememberingAndForgettingAKnownWord() {
+        val mark = WordMark(true, NOW)
+        val now = NOW + DAY
+        assertEquals(WordMark(true, NOW, now + 60 * DAY), WordMark.recalled(mark, true, now))
+        assertEquals(WordMark(false, now, fromPractice = true), WordMark.recalled(mark, false, now))
+        val b1 = ids(Level.B1)
+        val known = b1.take(3).withIndex().associate { (index, id) -> id to WordMark(true, NOW + index * SECOND) }
+        val type = KnownWordTest.type(emptySet(), 1, SessionType.Direction.MIXED)
+        assertEquals(b1.take(3), KnownWordTest.inOrder(type, known).map { it.id }, "all of them, whatever the size of a test")
+        val later = known + (b1[0] to WordMark.recalled(known[b1[0]], true, now)!!)
+        assertEquals(listOf(b1[1], b1[2], b1[0]), KnownWordTest.inOrder(type, later).map { it.id }, "the ones just remembered come last")
+        val up = marks(ids(Level.A2).take(8).map { it to true })
+        assertEquals(Level.B1, WordSorter.level(Level.A2, up + b1.take(20).associateWith { WordMark.recalled(mark, false, now)!! }), "forgetting doesn't lower the word sort")
+    }
+
     @Test fun sortGetsHarderAndEasier() {
         val a2 = ids(Level.A2)
         fun level(start: Level, list: List<Pair<String, Boolean>>) = WordSorter.level(start, marks(list))
@@ -225,6 +240,31 @@ class WordTest {
         val most = known + some.filterValues { !it.isKnown }
         assertEquals(emptyList(), WordSorter.unsorted(Level.A1, most, emptyMap()))
         assertEquals("You've sorted all the A1 words in our word bank. You are still learning 1 of them.", WordSorter.finishedNote(Level.A1, most, emptyMap()))
+    }
+
+    @Test fun wordsStillToLearn() {
+        val a1 = ids(Level.A1)
+        val b1 = ids(Level.B1)
+        // Said not to be known, known, practised, learned, and said not to be known at another level.
+        val some = marks(listOf(a1[0] to false, a1[1] to true, b1[0] to false))
+        val records = mapOf(a1[2] to ReviewRecord(0, NOW, NOW + DAY), a1[3] to ReviewRecord(5, NOW, NOW + DAY), a1[1] to ReviewRecord(1, NOW, NOW + DAY))
+        assertEquals(listOf(a1[2], b1[0], a1[0]), LearningWords.list(null, some, records).map { it.id }, "the latest first")
+        assertEquals(listOf(a1[2], a1[0]), LearningWords.list(Level.A1, some, records).map { it.id })
+        val type = LearningWords.type(Level.A1)
+        assertTrue(type.practisesLearningWords && !type.unlocksApps && !type.testsKnownWords)
+        assertEquals(setOf(a1[0], a1[2]), LearningWords.entries(type, some, records, Random).map { it.id }.toSet())
+        assertEquals(listOf(a1[0]), LearningWords.entries(type.copy(wordCount = 1), some, records, Random).map { it.id }, "not practised yet")
+    }
+
+    @Test fun exercisesMakeRoomForWordsSaidNotToBeKnown() {
+        val words = Catalog.entries(SessionType(), Level.B1)
+        // Easy words, which would otherwise come after all the harder ones.
+        val unknown = marks(words.filter { it.level == Level.A1 }.take(20).map { it.id }, false)
+        fun picked(records: Map<String, ReviewRecord>) =
+            EntrySelector.select(10, words, records, marks = unknown, now = NOW + DAY, random = Random).map { it.id }.filter { it in unknown }
+        assertEquals(unknown.entries.sortedBy { it.value.date }.take(5).map { it.key }.toSet(), picked(emptyMap()).toSet(), "half, the longest waiting first")
+        val due = words.filter { it.level == Level.B1 }.take(10).associate { it.id to ReviewRecord(1, NOW, NOW) }
+        assertEquals(3, picked(due).size, "reviews keep their half")
     }
 
     @Test fun widgetTurns() {
