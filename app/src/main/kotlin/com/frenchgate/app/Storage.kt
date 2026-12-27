@@ -37,10 +37,16 @@ class Storage(context: Context, name: String = "FrenchGate") {
             if (progress.sessionTypes().isEmpty()) progress.change { Starters.all.forEach(::save) }
             settings.edit().putBoolean(STARTED, true).apply()
         }
+        if (!settings.getBoolean(VERB_LINKS, false)) {
+            val new = Starters.verbLinks
+            if (progress.sessionTypes().none { it.section == new.section && it.verbs.practice == new.verbs.practice }) progress.change { save(new) }
+            settings.edit().putBoolean(VERB_LINKS, true).apply()
+        }
     }
 
     private companion object {
         const val STARTED = "addedStarterSessions"
+        const val VERB_LINKS = "addedVerbLinks"
     }
 }
 

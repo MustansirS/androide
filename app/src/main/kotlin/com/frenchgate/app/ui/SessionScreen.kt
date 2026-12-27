@@ -3,6 +3,7 @@ package com.frenchgate.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -82,6 +84,9 @@ import com.frenchgate.core.alternatives
 import com.frenchgate.core.answerToSay
 import com.frenchgate.core.cognateKind
 import com.frenchgate.core.questionToSay
+import com.frenchgate.core.VerbLinks
+import com.frenchgate.core.choices
+import com.frenchgate.core.completed
 import com.frenchgate.core.slang
 import com.frenchgate.core.tellsCognateKind
 import kotlinx.coroutines.delay
@@ -189,19 +194,20 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
         Column(Modifier.padding(24.dp, 12.dp), Arrangement.spacedBy(8.dp)) {
             if (now != null) {
                 GateButton("Continue", onClick = ::next)
-                if (model.canOverrule && now.typed.isNotEmpty()) GateButton("I was right", isOutlined = true) {
+                if (model.canOverrule && now.typed.isNotEmpty() && now.exercise.choices.isEmpty()) GateButton("I was right", isOutlined = true) {
                     model.overruleLastMiss()
                     answered = now.copy(isOwnAnswer = true, verdict = Verdict.Correct(now.typed, emptyList()))
                 }
             } else {
-                GateButton("Check", isEnabled = typed.isNotBlank() && !isListening) { check(typed) }
+                if (exercise?.choices.isNullOrEmpty()) GateButton("Check", isEnabled = typed.isNotBlank() && !isListening) { check(typed) }
                 GateButton("I don't know", isOutlined = true, isEnabled = !isListening) { submit("") }
             }
         }
     }) {
         if (exercise != null) {
             Question(model, speaker, exercise, now)
-            if (now != null) {
+            if (exercise.choices.isNotEmpty()) Choices(exercise, now, ::submit)
+            else if (now != null) {
                 Box(Modifier.fillMaxWidth().panel(if (now.verdict.isCorrect) Theme.good else Theme.bad)) {
                     Text(now.comparison?.typed?.marked(Theme.bad, strikesOut = true) ?: AnnotatedString(now.typed.ifEmpty { " " }), Modifier.testTag("typed"), style = Theme.field, color = Theme.text)
                 }
@@ -243,9 +249,14 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
                 if (now.verdict.isCorrect) StarBurst(now.host, Modifier.size(190.dp, 130.dp).align(Alignment.CenterStart).offset((-65).dp))
             }
             model.changedWord?.let { ChangedWord(model, it) }
+            val isChoice = now.exercise.choices.isNotEmpty()
+            val verb = VerbLinks.of(now.exercise, now.matched)?.takeIf { it.needsExplaining || isChoice || model.showsVerbLinks }
+            if (isChoice && verb != null) VerbLinksPanel(verb)
             if (now.alternatives.isNotEmpty()) AlternativesPanel(now.alternatives, now.exercise.isSentence)
             ExamplesPanel(Examples.of(now.exercise.id), speaker)
             if (now.showsWholeTense) TensePanel(now.tables.filter { it.isAsked || it.tense == Tense.PRESENT }.sortedByDescending { it.isAsked })
+            // Forms and examples are nearer to what was asked, so this comes after them.
+            if (!isChoice && verb != null) VerbLinksPanel(verb)
             HostView(now.host, Modifier.size(130.dp), if (now.verdict.isCorrect) Mood.HAPPY else Mood.SAD)
             if (now.tables.isNotEmpty()) EveryTensePanel(now.exercise.id.substringAfterLast('/'), now.tables)
         }
@@ -255,11 +266,13 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
 @Composable
 private fun Question(model: AppModel, speaker: Speaker, exercise: Exercise, answered: Answered?) {
     // An infinitive that is still to be found stays secret.
-    val verb = VerbCatalog.verb(exercise.id)?.takeIf { answered != null || it.infinitive in exercise.prompt }
+    val verb = VerbCatalog.verb(exercise.id)?.takeIf { exercise.choices.isEmpty() && (answered != null || it.infinitive in exercise.prompt) }
     val prompt = buildAnnotatedString {
         append(exercise.prompt)
         // The verb's ending in the colour of its group.
         if (verb != null && exercise.prompt.endsWith(verb.infinitive)) addStyle(SpanStyle(verb.color), length - verb.ending.length, length)
+        if (model.showsVerbLinks && !exercise.isSentence && exercise.choices.isEmpty())
+            VerbLinks.of(exercise, "")?.takeIf { exercise.prompt.endsWith(it.infinitive) }?.inBrackets?.let { appendLinks(it, Theme.body) }
     }
     // The good and the evil host would give the answer away, so they wait until it is in.
     val type = model.session?.type
@@ -278,6 +291,25 @@ private fun Question(model: AppModel, speaker: Speaker, exercise: Exercise, answ
                 HostView(host(model, exercise), Modifier.wrapContentHeight(Alignment.Top, unbounded = true).width(66.dp).requiredHeight(66.dp))
             }
             Box(Modifier.size(104.dp, 2.dp).background(Theme.line, RoundedCornerShape(50)))
+        }
+    }
+}
+
+/** Three buttons instead of a text field. A tap is the answer. */
+@Composable
+private fun Choices(exercise: Exercise, answered: Answered?, submit: (String) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    for (choice in exercise.choices) {
+        val isRight = answered != null && choice in exercise.accepted
+        val isMissed = answered != null && answered.typed == choice && !isRight
+        val color = if (isRight) Theme.good else if (isMissed) Theme.bad else Theme.panel
+        Box(
+            Modifier.weight(1f).testTag("choice-$choice").alpha(if (answered == null || isRight || isMissed) 1f else 0.4f)
+                .clickable(null, null, answered == null, role = Role.Button) { submit(choice) }
+                .background(color, PlateShape()).border(1.5.dp, if (isRight || isMissed) Color.Transparent else Theme.line, PlateShape())
+                .heightIn(min = 64.dp).padding(horizontal = 6.dp),
+            Alignment.Center,
+        ) {
+            FittingText(AnnotatedString(if (choice == "rien") "nothing" else choice), if (choice == "rien") Theme.heading else Theme.title, if (isRight || isMissed) Theme.onAction else Theme.text)
         }
     }
 }
@@ -315,7 +347,16 @@ private fun Feedback(answered: Answered, speaker: Speaker) {
         Column(Modifier.weight(1f).testTag("feedback").semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(6.dp)) {
             @Composable fun answer(text: String) = Text(answered.comparison?.answer?.marked(Theme.good) ?: AnnotatedString(text), style = Theme.title, color = Theme.text)
             @Composable fun remark(text: String) = Text(text, style = Theme.body, color = Theme.muted)
-            when (verdict) {
+            if (exercise.choices.isNotEmpty()) {
+                Label(if (verdict.isCorrect) "Correct" else "Not quite", if (verdict.isCorrect) Icons.right else Icons.wrong, if (verdict.isCorrect) Theme.good else Theme.bad)
+                val (before, link, after) = exercise.completed
+                Text(buildAnnotatedString {
+                    append(before)
+                    withStyle(SpanStyle(Theme.good)) { append(link) }
+                    append(after)
+                }, style = Theme.title, color = Theme.text)
+                if (link.isEmpty()) remark("Nothing goes in between.")
+            } else when (verdict) {
                 is Verdict.Correct -> {
                     Label(if (answered.isOwnAnswer) "Counted as right" else if (verdict.slips.isEmpty()) "Correct" else "Almost perfect", Icons.right, Theme.good)
                     if (answered.isOwnAnswer) remark("You added this answer, so it is accepted from now on.")

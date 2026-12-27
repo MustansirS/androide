@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,6 +96,10 @@ fun SettingsScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, ba
     FormGroup { FormLink("Theme", Theme.look.name, Modifier.testTag("themes")) { open(Screen.Themes) } }
     if (model.ownAnswers.isNotEmpty()) FormGroup {
         FormLink("Answers you added", "${model.ownAnswers.size}", Modifier.testTag("own-answers")) { open(Screen.OwnAnswers) }
+    }
+    FormGroup("Verbs", "Adds what a verb takes in brackets, as in “penser (– / à / de)”. A dash means that nothing can go there too. " +
+        "After you answer, you also see what each one means. Verbs whose meaning changes are always explained.") {
+        ToggleRow("Show à and de after verbs", model.showsVerbLinks) { model.showsVerbLinks = it }
     }
     FormGroup("Pronunciation", (if (speaker.voice == Speaker.Voice.MISSING) "$NO_VOICE\n\n" else "") +
         "Says French questions as they appear, French answers once you have answered, and each word you sort. Nothing is read by itself while your phone is on silent or vibrate. The speaker button always works.") {
@@ -263,7 +268,7 @@ private fun ThemeCard(look: Look, isChosen: Boolean, modifier: Modifier, choose:
 fun OwnAnswersScreen(model: AppModel, back: () -> Unit) {
     ListPage("Answers you added", if (model.ownAnswers.isEmpty()) "Answers you add with “I was right” are listed here."
         else "You said these were right, so they are accepted from now on. Remove any you are no longer sure about.",
-        model.ownAnswers, { it.row }, back) { answer -> ListRow(answer.text, answer.question, "Remove") { model.removeOwnAnswer(answer) } }
+        model.ownAnswers, { it.row }, back) { answer -> ListRow(AnnotatedString(answer.text), answer.question, "Remove") { model.removeOwnAnswer(answer) } }
 }
 
 /** A long list, drawn only as far as it shows. */
@@ -278,7 +283,7 @@ fun <T> ListPage(title: String, explanation: String, items: List<T>, key: (T) ->
 }
 
 @Composable
-fun ListRow(title: String, details: String, action: String, example: Example? = null, onClick: () -> Unit) = Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(4.dp)) {
+fun ListRow(title: AnnotatedString, details: String, action: String, example: Example? = null, onClick: () -> Unit) = Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(4.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
             Text(title, style = Theme.heading, color = Theme.text)

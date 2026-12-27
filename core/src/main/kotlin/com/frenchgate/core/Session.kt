@@ -91,6 +91,8 @@ data class Session(
 
 /** The sessions the app starts with. All of them can be changed or deleted. */
 object Starters {
+    val verbLinks get() = SessionType(name = VerbLinks.INSTRUCTION, section = Section.VERBS, verbs = VerbOptions(setOf(VerbOptions.Practice.LINKS)))
+
     val cognatesOnly get() = SessionType(
         name = "Cognates only", section = Section.COGNATES, direction = SessionType.Direction.FRENCH_TO_ENGLISH, topics = setOf(CognateContent.COGNATE_TOPIC))
 
@@ -110,6 +112,7 @@ object Starters {
                 SessionType(name = "Conjugations", section = Section.VERBS),
                 SessionType(name = "Infinitives", section = Section.VERBS, verbs = VerbOptions(setOf(VerbOptions.Practice.INFINITIVES))),
                 SessionType(name = "Participles", section = Section.VERBS, verbs = VerbOptions(setOf(VerbOptions.Practice.PAST_PARTICIPLES, VerbOptions.Practice.PRESENT_PARTICIPLES))),
+                verbLinks,
                 SessionType(name = "All about nouns", section = Section.NOUNS),
                 SessionType(name = "Le or la?", section = Section.NOUNS, topics = setOf(NounContent.GENDER_TOPIC)),
                 SessionType(name = "All prepositions", section = Section.PREPOSITIONS),

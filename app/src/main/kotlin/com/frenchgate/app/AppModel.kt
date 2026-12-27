@@ -130,6 +130,15 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
             settings.edit().putBoolean(SPEAKS, on).apply()
         }
 
+    private var linksState by mutableStateOf(settings.getBoolean(VERB_LINKS, false))
+    /** Shows what a verb takes in brackets after it, as in "penser (à / de)". */
+    var showsVerbLinks
+        get() = linksState
+        set(on) {
+            linksState = on
+            settings.edit().putBoolean(VERB_LINKS, on).apply()
+        }
+
     private var orderState by mutableStateOf(WordList.Order.entries.firstOrNull { it.name == settings.getString(ORDER, null) } ?: WordList.Order.NEWEST)
     /** How the list of known words is sorted and split up. */
     var knownWordsOrder
@@ -480,6 +489,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         private const val NOTICE = "timeUpNotice"
         private const val READS = "readAnswersAloud"
         private const val SPEAKS = "answersBySpeaking"
+        private const val VERB_LINKS = "showsVerbLinks"
         private const val THEME = "theme"
         private const val LEVEL = "level"
         private const val SORT_ONLY = "sortOnlyLevel"
