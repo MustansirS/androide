@@ -158,6 +158,18 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
             updateWidget()
         }
 
+    private var sortOnlyState by mutableStateOf(Level.named(settings.getString(SORT_ONLY, null) ?: ""))
+    /** The one level whose words the user wants to sort. `null` leaves the choice to [WordSorter]. */
+    var sortOnly
+        get() = sortOnlyState
+        set(new) {
+            sortOnlyState = new
+            settings.edit().putString(SORT_ONLY, new?.name).apply()
+        }
+
+    /** Set when the chosen level has no words left to sort: the level, and a note about it. */
+    var finishedLevel by mutableStateOf<Pair<Level, String>?>(null)
+
     init {
         Theme.look = Look.saved(settings.getString(THEME, null))
         refresh()
@@ -206,7 +218,15 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
     /** Where the word sort is now; the widget uses the same level. */
     val sortLevel get() = WordSorter.level(level, marks)
 
-    fun nextWordToSort(): Entry? = WordSorter.next(sortLevel, marks, records, Random)
+    /** Once the chosen level has none left, it is no longer chosen, and words come as if it never had been. */
+    fun nextWordToSort(): Entry? {
+        sortOnly?.let { only ->
+            WordSorter.unsorted(only, marks, records).randomOrNull()?.let { return it }
+            finishedLevel = only to WordSorter.finishedNote(only, marks, records)
+            sortOnly = null
+        }
+        return WordSorter.next(sortLevel, marks, records, Random)
+    }
 
     fun mark(id: String, isKnown: Boolean) = save { setMark(id, WordMark(isKnown, clock())) }
 
@@ -431,6 +451,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         private const val SPEAKS = "answersBySpeaking"
         private const val THEME = "theme"
         private const val LEVEL = "level"
+        private const val SORT_ONLY = "sortOnlyLevel"
         private const val ORDER = "knownWordsOrder"
         private const val GROUPING = "knownWordsGrouping"
         private const val UNLOCK_TYPE = "unlockSessionType"

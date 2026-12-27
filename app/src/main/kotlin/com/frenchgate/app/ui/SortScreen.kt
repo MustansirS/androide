@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -41,6 +42,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -50,10 +52,12 @@ import androidx.compose.ui.unit.dp
 import com.frenchgate.app.AppModel
 import com.frenchgate.app.Speaker
 import com.frenchgate.app.art.Theme
+import com.frenchgate.core.Catalog
 import com.frenchgate.core.Entry
 import com.frenchgate.core.Examples
 import com.frenchgate.core.KnownWordTest
 import com.frenchgate.core.Language
+import com.frenchgate.core.Level
 import com.frenchgate.core.SessionType
 import com.frenchgate.core.WordKind
 import com.frenchgate.core.WordList
@@ -100,6 +104,7 @@ fun SortScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, back: 
         }
     }
 
+    model.finishedLevel?.let { (level, note) -> FinishedLevel(level, note) { model.finishedLevel = null } }
     Page(back, scrolls = false, bar = {
         IconButton(Icons.undo, "Undo", {
             val (last) = history.last()
@@ -111,7 +116,17 @@ fun SortScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, back: 
     }) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Do you know it?", style = Theme.title, color = Theme.text)
-            Caption(levelChange ?: word?.level?.let { "Level $it" } ?: "", Modifier.testTag("sort-level"), align = TextAlign.Center)
+            Caption(model.sortOnly?.let { "Only $it words. Tap $it again for all levels" } ?: levelChange ?: word?.level?.let { "Level $it" } ?: "", Modifier.testTag("sort-level"), align = TextAlign.Center)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (level in Catalog.levels) ChoiceButton(level.name, level == model.sortOnly, Modifier.weight(1f).semantics { contentDescription = "Only $level words" }) {
+                // Choosing the chosen level again goes back to all levels.
+                if (!isLeaving) {
+                    model.sortOnly = if (level == model.sortOnly) null else level
+                    levelChange = null
+                    word = model.nextWordToSort()
+                }
+            }
         }
         Box(Modifier.weight(1f), Alignment.Center) {
             val current = word
@@ -139,6 +154,14 @@ fun SortScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, back: 
         LinkRow("Words you know", if (model.knownWords.isEmpty()) "None marked yet" else "${model.knownWords.size} marked as known. Test yourself", Modifier.testTag("known-words")) { open(Screen.KnownWords) }
     }
 }
+
+@Composable
+private fun FinishedLevel(level: Level, note: String, close: () -> Unit) = AlertDialog(
+    close, containerColor = Theme.panel,
+    title = { Text("No more $level words to sort", style = Theme.heading, color = Theme.text) },
+    text = { Text(note, style = Theme.body, color = Theme.muted) },
+    confirmButton = { TextButton("OK", onClick = close) },
+)
 
 /** Makes everything smaller, rather than cutting it off, when there is too little height. */
 private fun Modifier.shrinkToFit() = layout { content, limits ->
