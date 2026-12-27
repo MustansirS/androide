@@ -40,7 +40,7 @@ class VerbLinkTest {
     }
 
     @Test fun theSentenceIsCompleted() {
-        fun completed(start: String) = everything.map { it.exercise(true) }.first { it.prompt.startsWith(start) }.completed.toList().joinToString("")
+        fun completed(start: String) = everything.map { it.exercise(true) }.first { it.prompt.startsWith(start) }.completed().toList().joinToString("")
         assertEquals("J'écoute la radio.", completed("J'écoute"))
         assertEquals("Je viens de manger.", completed("Je viens"))
         assertEquals(setOf(VerbLinks.INSTRUCTION), Catalog.entries(Starters.verbLinks, Level.A2).map { it.topic }.toSet())

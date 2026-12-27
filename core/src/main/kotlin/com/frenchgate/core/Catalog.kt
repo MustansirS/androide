@@ -173,7 +173,7 @@ object Catalog {
     private val adverbs by lazy {
         ContentParser.translations(Content.text("adverbs.txt"), Section.ADVERBS) + ContentParser.drills(Content.text("adverb_drills.txt"), Section.ADVERBS)
     }
-    private val grammar by lazy { ContentParser.drills(Content.text("grammar.txt"), Section.GRAMMAR) }
+    private val grammar by lazy { ContentParser.drills(Content.text("grammar.txt"), Section.GRAMMAR) + ArticleRules.entries }
 
     internal fun builtIn(section: Section): List<Entry> = when (section) {
         Section.VOCABULARY -> VocabularyContent.entries

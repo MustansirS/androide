@@ -42,11 +42,17 @@ class Storage(context: Context, name: String = "FrenchGate") {
             if (progress.sessionTypes().none { it.section == new.section && it.verbs.practice == new.verbs.practice }) progress.change { save(new) }
             settings.edit().putBoolean(VERB_LINKS, true).apply()
         }
+        if (!settings.getBoolean(DE_OR_DU, false)) {
+            val new = Starters.deOrDu
+            if (progress.sessionTypes().none { it.section == new.section && it.topics == new.topics }) progress.change { save(new) }
+            settings.edit().putBoolean(DE_OR_DU, true).apply()
+        }
     }
 
     private companion object {
         const val STARTED = "addedStarterSessions"
         const val VERB_LINKS = "addedVerbLinks"
+        const val DE_OR_DU = "addedDeOrDu"
     }
 }
 

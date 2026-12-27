@@ -48,6 +48,7 @@ import com.frenchgate.app.art.Look
 import com.frenchgate.app.art.ThemeID
 import com.frenchgate.app.ui.Motion
 import com.frenchgate.app.widget.WidgetArt
+import com.frenchgate.core.ArticleRule
 import com.frenchgate.core.Catalog
 import com.frenchgate.core.Language
 import com.frenchgate.core.Level
@@ -163,6 +164,32 @@ class AppTest {
 
     private fun save(picture: Bitmap, name: String) =
         File(app.getExternalFilesDir("pictures"), "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+    @Test fun deOrDu() {
+        set("blockingOn", false)
+        set("level", "A2")
+        launch()
+        open("grammar")
+        tag("article-guide").press()
+        text("Some of something").assertExists()
+        picture("guide-de")
+        text("À, au or aux?").press()
+        text("To the, at the").assertExists()
+        picture("guide-a")
+        back()
+
+        start("De or du, à or au?")
+        tag("article-rule").assertDoesNotExist()
+        picture("article-choices")
+        for (wrongly in listOf(false, true)) {
+            val rule = ArticleRule.of(model.session!!.current!!)!!
+            answer(wrongly)
+            tag("article-rule").assertTextContains(rule.title)
+            tag("verb-links").assertDoesNotExist()
+            picture(if (wrongly) "article-wrong" else "article-right")
+            text("Continue").performClick()
+        }
+    }
 
     @Test fun whatFollowsAVerb() {
         set("blockingOn", false)
