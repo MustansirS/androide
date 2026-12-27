@@ -5,7 +5,7 @@ Status: `[x]` built and tested in an emulator, `[ ]` not done.
 
 ## The same as on the iPhone
 - [x] All levels, sections, exercises, questions, accepted answers and checking rules. The questions and answers were compared with the iPhone's, about 278,000 lines: identical, apart from the order of nine participles
-- [x] Skills, reviews, streak, known words with their test, order and groups (gender, topic), words known from a right first try, example sentences for every word, word sort, "I was right", verb groups, tense tables
+- [x] Skills, reviews, streak, known words with their test, order and groups (gender, topic), words known from a right first try, example sentences for every word, word sort (all levels, or one you choose), "I was right", verb groups, tense tables
 - [x] The themes with all characters, moving pictures, mascots and an app icon each. Transhumans is the standard one
 - [x] French read aloud, on by default
 - [x] Common English pairs are both right when the French allows it: "I finished" and "I've finished", "I eat" and "I'm eating", "must" and "have to", "his" and "her"

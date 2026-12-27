@@ -117,6 +117,17 @@ object WordSorter {
         val (above, below) = left.keys.sorted().partition { it >= level }
         return (above + below.reversed()).firstOrNull()?.let { left.getValue(it).random(random) }
     }
+
+    /** The words of one level not yet sorted or practised, for a user who chose that level. */
+    fun unsorted(level: Level, marks: Map<String, WordMark>, records: Map<String, ReviewRecord>): List<Entry> =
+        Catalog.wordsToSort.filter { (it.level ?: Level.A1) == level && it.id !in marks && it.id !in records }
+
+    /** Why a level has nothing left to sort. Only someone who knows all its words is told so. */
+    fun finishedNote(level: Level, marks: Map<String, WordMark>, records: Map<String, ReviewRecord>): String {
+        val toLearn = Catalog.wordsToSort.count { (it.level ?: Level.A1) == level && marks[it.id]?.isKnown != true && records[it.id]?.isLearned != true }
+        return if (toLearn == 0) "You already know all the words in our word bank that you should probably know at this level."
+        else "You've sorted all the $level words in our word bank. You are still learning $toLearn of them."
+    }
 }
 
 /** Picks words for the widget that the user doesn't know well yet. */

@@ -214,6 +214,19 @@ class WordTest {
         assertTrue(levels.take(15).filterIndexed { index, _ -> index % 2 == 1 }.all { it < Level.B1 }, "every second word is from an easier level")
     }
 
+    @Test fun oneLevelCanBeSortedOnItsOwn() {
+        val a1 = Catalog.wordsToSort.filter { (it.level ?: Level.A1) == Level.A1 }.map { it.id }
+        val some = marks(listOf(a1[0] to true, a1[1] to false))
+        assertEquals(a1.drop(3), WordSorter.unsorted(Level.A1, some, mapOf(a1[2] to ReviewRecord(0, NOW, NOW))).map { it.id })
+        assertEquals(Catalog.wordsToSort.size, Catalog.levels.sumOf { WordSorter.unsorted(it, emptyMap(), emptyMap()).size })
+
+        val known = marks(a1.map { it to true })
+        assertEquals("You already know all the words in our word bank that you should probably know at this level.", WordSorter.finishedNote(Level.A1, known, emptyMap()))
+        val most = known + some.filterValues { !it.isKnown }
+        assertEquals(emptyList(), WordSorter.unsorted(Level.A1, most, emptyMap()))
+        assertEquals("You've sorted all the A1 words in our word bank. You are still learning 1 of them.", WordSorter.finishedNote(Level.A1, most, emptyMap()))
+    }
+
     @Test fun widgetTurns() {
         val turn = WordTurn(4, NOW)
         assertEquals(turn, turn.advanced(NOW + 9 * MINUTE))

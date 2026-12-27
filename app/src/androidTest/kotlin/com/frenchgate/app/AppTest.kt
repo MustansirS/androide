@@ -14,6 +14,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -45,12 +46,15 @@ import com.frenchgate.app.art.Look
 import com.frenchgate.app.art.ThemeID
 import com.frenchgate.app.ui.Motion
 import com.frenchgate.app.widget.WidgetArt
-import com.frenchgate.core.Spoken
+import com.frenchgate.core.Catalog
+import com.frenchgate.core.Language
 import com.frenchgate.core.Level
+import com.frenchgate.core.Spoken
 import com.frenchgate.core.Tense
 import com.frenchgate.core.WordDeck
 import com.frenchgate.core.WordList
 import com.frenchgate.core.WordMark
+import com.frenchgate.core.WordSorter
 import com.frenchgate.core.facts
 import com.frenchgate.core.wordKind
 import java.io.File
@@ -472,6 +476,42 @@ class AppTest {
         tag("known-words").assertTextContains("7 marked as known", substring = true)
         launch()
         tag("sort").assertTextContains("7 marked as known")
+    }
+
+    @Test fun sortingOneLevel() {
+        launch()
+        val c1 = WordSorter.unsorted(Level.C1, emptyMap(), emptyMap())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { for (word in c1.drop(1)) model.mark(word.id, true) }
+        tag("sort").press()
+        fun choice(level: String) = rule.onNodeWithContentDescription("Only $level words")
+        for (level in Catalog.levels) choice(level.name).assertIsNotSelected()
+        tag("sort-level").assertTextContains("Level A1")
+        choice("B1").performClick()
+        choice("B1").assertIsSelected()
+        tag("sort-level").assertTextContains("Only B1 words. Tap B1 again for all levels")
+        picture("sort-level-b1")
+        // It is still chosen the next time.
+        launch()
+        tag("sort").press()
+        choice("B1").assertIsSelected()
+        choice("B1").performClick()
+        choice("B1").assertIsNotSelected()
+
+        // The last word of a level, and then the level again.
+        choice("C1").performClick()
+        tag("word").assertTextContains(c1[0].answers(Language.FRENCH)[0])
+        text("I know it").performClick()
+        for (again in listOf(false, true)) {
+            if (again) choice("C1").performClick()
+            text("No more C1 words to sort").assertExists()
+            text("You already know all the words in our word bank that you should probably know at this level.").assertExists()
+            if (again) picture("sort-level-done")
+            text("OK").performClick()
+            text("No more C1 words to sort").assertDoesNotExist()
+            choice("C1").assertIsNotSelected()
+            // Words of other levels go on.
+            tag("word").assertExists()
+        }
     }
 
     @Test fun marksFromTheFirstVersionAreKept() {
