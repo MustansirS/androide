@@ -350,9 +350,11 @@ fun KnownWordsScreen(model: AppModel, open: (Screen) -> Unit, back: () -> Unit) 
     val all = model.knownWords
     // Empty means every kind.
     var kinds by rememberSaveable { mutableStateOf(emptySet<WordKind>()) }
+    // Empty means every level.
+    var levels by rememberSaveable { mutableStateOf(emptySet<Level>()) }
     // `null` means anything.
     var topic by rememberSaveable { mutableStateOf<String?>(null) }
-    val chosen = KnownWordTest.type(kinds, 0, SessionType.Direction.MIXED, topic)
+    val chosen = KnownWordTest.type(kinds, 0, SessionType.Direction.MIXED, topic, levels)
     val words = all.filter { KnownWordTest.asks(it, chosen) }
     // A title before each group, then its words. A word can be in several groups, so a row is known by both.
     val rows = WordList.arrange(words, model.knownWordsOrder, model.knownWordsGrouping).flatMap { group ->
@@ -360,21 +362,22 @@ fun KnownWordsScreen(model: AppModel, open: (Screen) -> Unit, back: () -> Unit) 
     }
     ListPage("Words you know", if (all.isEmpty()) "Words you mark as known or get right first time are listed here."
         else "These stay out of the widget and your exercises. Now and then one comes back as a check, and if you miss it, it returns to normal practice. Verbs you know are still conjugated.",
-        rows, { (group, word) -> "${group.title}/${word?.id}" }, back, if (all.isEmpty()) null else { { TestPanel(model, open, all, words.size, kinds, topic, { kinds = it }) { topic = it } } }) { (group, word) ->
+        rows, { (group, word) -> "${group.title}/${word?.id}" }, back, if (all.isEmpty()) null else { { TestPanel(model, open, all, words.size, kinds, levels, topic, { kinds = it }, { levels = it }) { topic = it } } }) { (group, word) ->
         if (word == null) return@ListPage Text("${group.title} (${group.words.size})", Modifier.fillMaxWidth().padding(top = 10.dp).semantics { heading() }.testTag("group"), style = Theme.heading, color = Theme.text)
         val french = word.answers(Language.FRENCH)[0]
         ListRow(french, word.meaning, "Undo", Examples.of(word.id).firstOrNull()) { model.removeMark(word.id) }
     }
 }
 
-/** Choosing a kind or a topic narrows down both the test and the list below it. */
+/** Choosing a kind, a level or a topic narrows down both the test and the list below it. */
 @Composable
 private fun TestPanel(
-    model: AppModel, open: (Screen) -> Unit, all: List<Entry>, chosen: Int, kinds: Set<WordKind>, topic: String?, choose: (Set<WordKind>) -> Unit, chooseTopic: (String?) -> Unit,
+    model: AppModel, open: (Screen) -> Unit, all: List<Entry>, chosen: Int, kinds: Set<WordKind>, levels: Set<Level>, topic: String?,
+    choose: (Set<WordKind>) -> Unit, chooseLevels: (Set<Level>) -> Unit, chooseTopic: (String?) -> Unit,
 ) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     var count by rememberSaveable { mutableStateOf(10) }
     var direction by rememberSaveable { mutableStateOf(SessionType.Direction.ENGLISH_TO_FRENCH) }
-    val type = KnownWordTest.type(kinds, count, direction, topic)
+    val type = KnownWordTest.type(kinds, count, direction, topic, levels)
     val size = minOf(count, chosen)
     Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
         SectionLabel("Test yourself")
@@ -384,6 +387,11 @@ private fun TestPanel(
                 else ChoiceButton("${kind.title} ${all.count { it.wordKind == kind }}", kind in kinds, Modifier.weight(1f).testTag("kind-$kind")) { choose(if (kind in kinds) kinds - kind else kinds + kind) }
             }
             if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (level in Catalog.levels) ChoiceButton(level.name, level in levels, Modifier.weight(1f).semantics { contentDescription = "Level $level" }) {
+                chooseLevels(if (level in levels) levels - level else levels + level)
+            }
         }
         Column {
             val topics = all.flatMap { it.facts?.topics.orEmpty() }.groupingBy { it }.eachCount()

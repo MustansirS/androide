@@ -192,6 +192,13 @@ class WordTest {
         val known = b1.take(3).withIndex().associate { (index, id) -> id to WordMark(true, NOW + index * SECOND) }
         val type = KnownWordTest.type(emptySet(), 1, SessionType.Direction.MIXED)
         assertEquals(b1.take(3), KnownWordTest.inOrder(type, known).map { it.id }, "all of them, whatever the size of a test")
+        // Of some levels, alone or with a kind.
+        val (a1, a2) = listOf(ids(Level.A1)[0], ids(Level.A2)[0])
+        fun of(kinds: Set<WordKind>, vararg levels: Level) = KnownWordTest.inOrder(
+            KnownWordTest.type(kinds, 10, SessionType.Direction.MIXED, levels = levels.toSet()), marks(listOf(a1, a2, b1[0]), true)).map { it.id }
+        assertEquals(listOf(a1, b1[0]), of(emptySet(), Level.A1, Level.B1))
+        assertEquals(listOf(a2), of(setOf(Catalog.wordToKnow(a2)!!.wordKind), Level.A2))
+        assertEquals(emptyList(), of(emptySet(), Level.C1))
         val later = known + (b1[0] to WordMark.recalled(known[b1[0]], true, now)!!)
         assertEquals(listOf(b1[1], b1[2], b1[0]), KnownWordTest.inOrder(type, later).map { it.id }, "the ones just remembered come last")
         val up = marks(ids(Level.A2).take(8).map { it to true })
