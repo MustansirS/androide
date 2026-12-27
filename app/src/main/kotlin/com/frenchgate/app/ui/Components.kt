@@ -59,6 +59,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -71,6 +72,7 @@ import com.frenchgate.app.art.InkBrush
 import com.frenchgate.app.art.Look
 import com.frenchgate.app.art.Theme
 import com.frenchgate.core.Example
+import com.frenchgate.core.VerbLinks
 import kotlin.math.max
 import kotlin.math.min
 
@@ -134,8 +136,14 @@ fun FittingText(text: AnnotatedString, style: TextStyle, color: Color, modifier:
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val room = constraints.maxWidth
-        val scale = remember(text.text, style, room) {
-            val widest = text.text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
+        val scale = remember(text, style, room) {
+            // Word by word, each in its own style.
+            var end = -1
+            val widest = text.text.split(' ').maxOf { word ->
+                val start = end + 1
+                end = start + word.length
+                measurer.measure(text.subSequence(start, end), style, softWrap = false).size.width
+            }
             if (widest > room) max(least, room * 0.98f / widest) else 1f
         }
         Text(text, modifier, style = style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale), color = color, textAlign = align)
@@ -187,6 +195,32 @@ fun ChoiceButton(text: String, isChosen: Boolean, modifier: Modifier = Modifier,
         Alignment.Center,
     ) { Text(text, style = Theme.heading, color = if (isChosen) Theme.onAction else Theme.text, textAlign = TextAlign.Center) }
 }
+
+/** A French word, with what it takes in quiet brackets if it is a verb and the user wants that. */
+fun verbWithLinks(french: String, showsLinks: Boolean, linkStyle: TextStyle) = buildAnnotatedString {
+    append(french)
+    if (showsLinks) VerbLinks.of(french)?.takeIf { it.infinitive == french }?.inBrackets?.let { appendLinks(it, linkStyle) }
+}
+
+fun AnnotatedString.Builder.appendLinks(brackets: String, style: TextStyle) {
+    append(" ")
+    // The brackets stay in one piece when the line is full.
+    withStyle(style.toSpanStyle().copy(color = Theme.muted)) { append(brackets.replace(' ', '\u00A0')) }
+}
+
+/** What a verb takes and what it then means, one line for each. */
+@Composable
+fun VerbLinksPanel(verb: VerbLinks) =
+    Column(Modifier.fillMaxWidth().testTag("verb-links").semantics(mergeDescendants = true) {}.panel(), Arrangement.spacedBy(10.dp)) {
+        Text("After “${verb.infinitive}”", style = Theme.heading, color = Theme.muted)
+        for (use in verb.uses) Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(buildAnnotatedString {
+                for (piece in use.pieces) if (piece.isLink) withStyle(SpanStyle(Theme.highlight, fontWeight = FontWeight.Bold)) { append(piece.text) } else append(piece.text)
+            }, style = Theme.body, color = Theme.text)
+            Caption(use.meaning)
+        }
+        verb.tip?.let { Text(it, style = Theme.caption, color = Theme.text) }
+    }
 
 /** A plate with a fine double border. */
 fun Modifier.panel(edge: Color = Theme.edge) = this

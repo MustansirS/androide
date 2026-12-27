@@ -14,6 +14,7 @@ data class VerbOptions(
     enum class Practice(val title: String, val level: Level) {
         INFINITIVES("Infinitives", Level.A1), PAST_PARTICIPLES("Past participles", Level.A2),
         PRESENT_PARTICIPLES("Present participles", Level.B1), CONJUGATIONS("Conjugations", Level.A1),
+        LINKS(VerbLinks.INSTRUCTION, Level.A1),
     }
 
     /** How much of the verb to show once a conjugation has been answered. */
@@ -53,6 +54,7 @@ object VerbCatalog {
     /** Read from the id, because there are far too many conjugations to list them all. */
     internal fun skills(exerciseID: String): List<String> {
         val parts = exerciseID.pieces('/')
+        if (parts.getOrNull(2) == "link") return listOf(VerbLinks.SKILL)
         val verb = parts.getOrNull(1)?.let { byInfinitive[it] }
         if (parts.size < 3 || verb == null) return emptyList()
         return when (parts[2]) {
@@ -97,6 +99,7 @@ object VerbCatalog {
 
     internal fun entries(options: VerbOptions, level: Level): List<Entry> {
         val tenses = options.activeTenses(level)
+        val links = if (VerbOptions.Practice.LINKS in options.practice) VerbLinks.entries(options.kinds, level) else emptyList()
         return verbs.filter { it.level <= level && it.belongs(options.kinds) }.flatMap { verb ->
             buildList {
                 if (VerbOptions.Practice.INFINITIVES in options.practice) add(infinitive(verb))
@@ -105,7 +108,7 @@ object VerbCatalog {
                 if (VerbOptions.Practice.PRESENT_PARTICIPLES in options.practice && present != null) add(participle(verb, "present", present, Level.B1))
                 if (VerbOptions.Practice.CONJUGATIONS in options.practice) for (tense in tenses) addAll(conjugations(verb, tense, options.tenses != null))
             }
-        }
+        } + links
     }
 
     internal fun infinitive(verb: Verb): Entry {

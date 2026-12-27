@@ -57,6 +57,7 @@ import com.frenchgate.core.WordDeck
 import com.frenchgate.core.WordList
 import com.frenchgate.core.WordMark
 import com.frenchgate.core.WordSorter
+import com.frenchgate.core.choices
 import com.frenchgate.core.facts
 import com.frenchgate.core.wordKind
 import java.io.File
@@ -131,6 +132,10 @@ class AppTest {
     private fun answer(wrongly: Boolean = false, change: (String) -> String = { it }) {
         val exercise = model.session!!.current!!
         tag("prompt").assertTextContains(exercise.prompt)
+        if (exercise.choices.isNotEmpty()) {
+            tag("choice-" + if (wrongly) exercise.choices.first { it != exercise.accepted[0] } else exercise.accepted[0]).press()
+            return text("Continue").assertExists().let {}
+        }
         tag("answer").performTextInput(if (wrongly) "zut" else change(exercise.accepted[0]))
         tag("answer").performImeAction()
         text("Continue").assertExists()
@@ -158,6 +163,48 @@ class AppTest {
 
     private fun save(picture: Bitmap, name: String) =
         File(app.getExternalFilesDir("pictures"), "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+    @Test fun whatFollowsAVerb() {
+        set("blockingOn", false)
+        set("level", "C1")
+        launch()
+        open("verbs")
+        start("À, de or nothing?")
+        text("Check").assertDoesNotExist()
+        tag("verb-links").assertDoesNotExist()
+        picture("choices")
+        answer()
+        tag("verb-links").assertExists()
+        tag("feedback").assertTextContains("Correct")
+        picture("choice-right")
+        text("Continue").performClick()
+        answer(wrongly = true)
+        tag("feedback").assertTextContains("Not quite")
+        text("I was right").assertDoesNotExist()
+        picture("choice-wrong")
+        text("Continue").performClick()
+        text("Leave").performClick()
+        back()
+
+        // Brackets show only once they are switched on.
+        rule.onNodeWithContentDescription("Settings").performClick()
+        text("Show à and de after verbs").performScrollTo().assertIsOff().performClick().assertIsOn()
+        picture("verb-setting")
+        back()
+        open("verbs")
+        start("Conjugations")
+        // Most verbs take something, so one turns up soon.
+        for (i in 0 until 9) {
+            if (rule.onAllNodes(hasTestTag("prompt") and hasText("(", substring = true)).fetchSemanticsNodes().isNotEmpty()) break
+            skip()
+            text("Continue").performClick()
+        }
+        tag("prompt").assertTextContains("(", substring = true)
+        picture("brackets")
+        skip()
+        tag("verb-links").performScrollTo()
+        picture("explained")
+    }
 
     @Test fun leavingEarnsNothingAndFinishingUnlocksAcrossRestart() {
         launch()

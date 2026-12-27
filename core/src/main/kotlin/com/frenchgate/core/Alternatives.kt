@@ -154,7 +154,7 @@ fun Exercise.answerToSay(verdict: Verdict? = null): String {
             else -> accepted[0]
         }
     }
-    // Some gaps are rightly left empty, and the user writes "rien" to say so.
-    val filler = if ("\"rien\"" in instruction && accepted[0] == "rien") "" else accepted[0]
+    // Some gaps are rightly left empty, which the answer "rien" stands for.
+    val filler = if (choices.isNotEmpty() && accepted[0] == "rien") "" else accepted[0]
     return prompt.replace(inBrackets, "").replace("___", filler).replace(afterApostrophe, "'").replace(spaces, " ").replace(beforeStop, "$1").trim()
 }

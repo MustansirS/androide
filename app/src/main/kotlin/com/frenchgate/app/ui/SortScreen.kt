@@ -170,7 +170,7 @@ fun SortScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, back: 
         }
         Box(Modifier.weight(1f), Alignment.Center) {
             val current = word
-            if (current != null) Card(current, speaker, swipe, "I know it", "I don't", decide = ::sort) else AllDone("You've sorted every word there is.")
+            if (current != null) Card(model, current, speaker, swipe, "I know it", "I don't", decide = ::sort) else AllDone("You've sorted every word there is.")
         }
         val known = history.count { it.second }
         // The card stays where it is when this gets shorter.
@@ -213,7 +213,7 @@ fun RecallScreen(model: AppModel, speaker: Speaker, type: SessionType, back: () 
             Caption(if (word == null) "" else "${history.size + 1} of ${words.size}", Modifier.testTag("recall-place"), align = TextAlign.Center)
         }
         Box(Modifier.weight(1f), Alignment.Center) {
-            if (word != null) Card(word, speaker, swipe, "I remember", "I forgot", asksFirst = true, ::recall) else AllDone("Those were all of them.")
+            if (word != null) Card(model, word, speaker, swipe, "I remember", "I forgot", asksFirst = true, ::recall) else AllDone("Those were all of them.")
         }
         val remembered = history.count { it.remembers }
         Text(if (history.isEmpty()) "Swipe right if you remember it, left if you forgot it. Stop whenever you like." else "This time: $remembered remembered, ${history.size - remembered} forgotten",
@@ -254,7 +254,7 @@ private fun Modifier.shrinkToFit() = layout { content, limits ->
 }
 
 @Composable
-private fun Card(word: Entry, speaker: Speaker, swipe: Swipe, right: String, left: String, asksFirst: Boolean = false, decide: (Boolean) -> Unit) {
+private fun Card(model: AppModel, word: Entry, speaker: Speaker, swipe: Swipe, right: String, left: String, asksFirst: Boolean = false, decide: (Boolean) -> Unit) {
     // With asksFirst, the meaning and the example show only after a tap.
     var isShown by remember(word.id) { mutableStateOf(!asksFirst) }
     val offset = { swipe.offset.value }
@@ -284,7 +284,7 @@ private fun Card(word: Entry, speaker: Speaker, swipe: Swipe, right: String, lef
         Alignment.Center,
     ) {
         Column(Modifier.shrinkToFit(), horizontalAlignment = Alignment.CenterHorizontally) {
-            WordFace(word, speaker, if (isShown) null else { { isShown = true } })
+            WordFace(model, word, speaker, if (isShown) null else { { isShown = true } })
             // The shorter one, so that the card fits on a small screen.
             Examples.of(word.id).minByOrNull { it.french.length }?.let { ExampleText(it, Modifier.padding(bottom = 24.dp).hiddenUnless(isShown), TextAlign.Center) }
         }
@@ -303,9 +303,9 @@ private fun Modifier.hiddenUnless(isShown: Boolean) = if (isShown) this else alp
 
 /** A word with its meaning and a speaker button. While there is a [show], it stands in for the meaning. */
 @Composable
-private fun WordFace(word: Entry, speaker: Speaker, show: (() -> Unit)? = null) = Column(Modifier.padding(vertical = 20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+private fun WordFace(model: AppModel, word: Entry, speaker: Speaker, show: (() -> Unit)? = null) = Column(Modifier.padding(vertical = 20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
     val french = word.answers(Language.FRENCH)[0]
-    FittingText(AnnotatedString(french), if (french.length > 16) Theme.title else Theme.hero, Theme.text, Modifier.testTag("word"))
+    FittingText(verbWithLinks(french, model.showsVerbLinks, Theme.body), if (french.length > 16) Theme.title else Theme.hero, Theme.text, Modifier.testTag("word"))
     Box(contentAlignment = Alignment.Center) {
         Text(word.meaning, Modifier.hiddenUnless(show == null).testTag("meaning"), style = Theme.body, color = Theme.action, textAlign = TextAlign.Center)
         if (show != null) Caption("Tap to see the meaning", Modifier.clickable(null, null, role = Role.Button, onClick = show), align = TextAlign.Center)
@@ -341,7 +341,7 @@ fun LearningWordsScreen(model: AppModel, start: Level?, back: () -> Unit) {
                 }, Modifier.testTag("practise"), isEnabled = count > 0) { model.startSession(type) }
                 SectionLabel(sizeOf(words))
             }
-        } }) { word -> ListRow(word.answers(Language.FRENCH)[0], word.meaning, "I know it now", Examples.of(word.id).firstOrNull()) { model.mark(word.id, true) } }
+        } }) { word -> ListRow(verbWithLinks(word.answers(Language.FRENCH)[0], model.showsVerbLinks, Theme.caption), word.meaning, "I know it now", Examples.of(word.id).firstOrNull()) { model.mark(word.id, true) } }
 }
 
 /** Every word marked as known, in the order and groups the user likes. */
@@ -365,7 +365,7 @@ fun KnownWordsScreen(model: AppModel, open: (Screen) -> Unit, back: () -> Unit) 
         rows, { (group, word) -> "${group.title}/${word?.id}" }, back, if (all.isEmpty()) null else { { TestPanel(model, open, all, words.size, kinds, levels, topic, { kinds = it }, { levels = it }) { topic = it } } }) { (group, word) ->
         if (word == null) return@ListPage Text("${group.title} (${group.words.size})", Modifier.fillMaxWidth().padding(top = 10.dp).semantics { heading() }.testTag("group"), style = Theme.heading, color = Theme.text)
         val french = word.answers(Language.FRENCH)[0]
-        ListRow(french, word.meaning, "Undo", Examples.of(word.id).firstOrNull()) { model.removeMark(word.id) }
+        ListRow(verbWithLinks(french, model.showsVerbLinks, Theme.caption), word.meaning, "Undo", Examples.of(word.id).firstOrNull()) { model.removeMark(word.id) }
     }
 }
 
@@ -428,7 +428,7 @@ fun WordSheet(model: AppModel, speaker: Speaker, word: Entry) {
         LaunchedEffect(word.id) { if (model.readsAloud) speaker.say(word.answers(Language.FRENCH)[0], wasAsked = false) }
         DisposableEffect(Unit) { onDispose { speaker.stop() } }
         Column(Modifier.padding(24.dp), Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.fillMaxWidth().cornerFrame(72.dp).heightIn(min = 200.dp).padding(horizontal = 30.dp), Alignment.Center) { WordFace(word, speaker) }
+            Box(Modifier.fillMaxWidth().cornerFrame(72.dp).heightIn(min = 200.dp).padding(horizontal = 30.dp), Alignment.Center) { WordFace(model, word, speaker) }
             GateButton("I know this") { choose(true) }
             GateButton("Keep showing me", isOutlined = true) { choose(false) }
         }
