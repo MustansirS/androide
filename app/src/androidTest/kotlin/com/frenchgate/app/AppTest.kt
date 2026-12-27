@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import android.widget.FrameLayout
 import android.widget.RemoteViews
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
@@ -13,6 +14,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
@@ -473,7 +475,7 @@ class AppTest {
         rule.onNode(hasClickLabel("Undo $second")).performClick()
         text(second).assertDoesNotExist()
         back()
-        tag("known-words").assertTextContains("7 marked as known", substring = true)
+        tag("known-words").assertTextContains("7 words")
         launch()
         tag("sort").assertTextContains("7 marked as known")
     }
@@ -549,6 +551,101 @@ class AppTest {
         rule.onAllNodesWithText("Undo")[0].performClick()
         text("1 word").assertExists()
         assertEquals(listOf("word/la mère"), model.knownWords.map { it.id })
+    }
+
+    @Test fun wordsStillToLearn() {
+        launch()
+        val c1 = WordSorter.unsorted(Level.C1, emptyMap(), emptyMap())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { for (word in c1.drop(1)) model.mark(word.id, true) }
+        tag("sort").press()
+        text("I don't").performClick()
+        text("This time: 0 known, 1 to learn").assertExists()
+        rule.onNodeWithContentDescription("Only C1 words").performClick()
+        text("I don't").performClick()
+        text("You've sorted all the C1 words in our word bank. You are still learning 1 of them.").assertExists()
+        picture("learning-message")
+        text("Show them").performClick()
+
+        // Only that level's, then all of them.
+        val choice = rule.onNodeWithContentDescription("Only C1 words")
+        choice.assertIsSelected()
+        tag("practise").assertTextContains("Practise this word")
+        rule.onNode(hasClickLabel("I know it now ${c1[0].answers(Language.FRENCH)[0]}")).assertExists()
+        choice.performClick()
+        tag("practise").assertTextContains("Practise these 2 words")
+        picture("learning-list")
+        tag("practise").performClick()
+        repeat(2) {
+            answer()
+            text("Continue").performClick()
+        }
+        text("2 of 2").assertExists()
+        tag("what-happens-next").assertTextContains("2 words you got right are now among the words you know", substring = true)
+        text("Done").performClick()
+        assertEquals(0, model.learningWords.size)
+        back()
+
+        // Another one, known after all.
+        tag("learning-words").assertTextContains("0 words")
+        text("I don't").performClick()
+        tag("learning-words").assertTextContains("1 word")
+        picture("learning-sort")
+        tag("learning-words").performClick()
+        val last = model.learningWords.single().answers(Language.FRENCH)[0]
+        rule.onNode(hasClickLabel("I know it now $last")).performClick()
+        tag("practise").assertDoesNotExist()
+        assertEquals(0, model.learningWords.size)
+    }
+
+    @Test fun goingThroughKnownWords() {
+        launch()
+        tag("sort").press()
+        repeat(3) { text("I know it").performClick() }
+        text("This time: 3 known, 0 to learn").assertExists()
+        val second = model.knownWords[1]
+        tag("known-words").performClick()
+        tag("recall").performScrollTo().assertTextContains("Go through all 3 words")
+        picture("recall-choose")
+        // Only the chosen kind.
+        val kind = second.wordKind
+        tag("kind-$kind").press()
+        val size = model.knownWords.count { it.wordKind == kind }
+        tag("recall").performScrollTo().assertTextContains(if (size == 1) "Go through 1 word" else "Go through all $size words")
+        text("All 3").press()
+        tag("recall").press()
+
+        fun word() = tag("word").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
+        text("Do you remember it?").assertExists()
+        tag("recall-place").assertTextContains("1 of 3")
+        picture("recall-card")
+        // The meaning waits for a tap.
+        text("Tap to see the meaning").assertExists()
+        tag("meaning").assertDoesNotExist()
+        tag("sort-card").performTouchInput { click(Offset(centerX, height * 0.9f)) }
+        tag("meaning").assertExists()
+        text("Tap to see the meaning").assertDoesNotExist()
+        picture("recall-shown")
+        tag("sort-card").performTouchInput { swipeRight() }
+        text("This time: 1 remembered, 0 forgotten").assertExists()
+        tag("recall-place").assertTextContains("2 of 3")
+        text("Tap to see the meaning").assertExists()
+        val forgotten = word()
+        assertEquals("in the order they were marked", second.answers(Language.FRENCH)[0], forgotten)
+        val before = model.marks
+        tag("sort-card").performTouchInput { swipeLeft() }
+        text("This time: 1 remembered, 1 forgotten").assertExists()
+        assertEquals(false, model.marks[second.id]?.isKnown)
+        rule.onNodeWithContentDescription("Undo").performClick()
+        text("This time: 1 remembered, 0 forgotten").assertExists()
+        assertEquals(forgotten, word())
+        assertEquals(before, model.marks)
+        text("I forgot").performClick()
+        text("I remember").performClick()
+        text("Those were all of them.").assertExists()
+        picture("recall-done")
+        back()
+        tag("recall").performScrollTo().assertTextContains("Go through all 2 words")
+        assertTrue(second !in model.knownWords)
     }
 
     @Test fun knownWordsTest() {

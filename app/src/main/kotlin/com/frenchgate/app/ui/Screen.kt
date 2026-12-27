@@ -1,5 +1,6 @@
 package com.frenchgate.app.ui
 
+import com.frenchgate.core.Level
 import com.frenchgate.core.Section
 import com.frenchgate.core.SessionType
 import kotlinx.serialization.Serializable
@@ -16,6 +17,8 @@ sealed interface Screen {
     @Serializable data object Skills : Screen
     @Serializable data object Sort : Screen
     @Serializable data object KnownWords : Screen
+    @Serializable data class Learning(val level: Level?) : Screen
+    @Serializable data class Recall(val type: SessionType) : Screen
     @Serializable data object SpeakingTest : Screen
     @Serializable data class OfSection(val section: Section) : Screen
     @Serializable data class Editor(val type: SessionType) : Screen
