@@ -46,7 +46,7 @@ Each section comes with ready-made exercises, and you can change, delete or add 
 - **Answer by speaking** (off until you turn it on in Settings) adds a microphone button wherever the answer is in French. It fills in the answer box and you check it yourself, so being misheard never counts against you. It goes by sound, so it can't tell "parle" from "parlent": what sounds right is written right.
 - **Speaking test** (in Settings): say 20 things, four of them deliberately wrong, and see how well your phone understands you. The results can be copied. Both use Vosk, which comes with the app and works without internet.
 - **Words you're learning** lists what you said you don't know or haven't got right yet, and lets you practise just those. They also come sooner in your normal exercises.
-- **Words you know** can be sorted from A to Z, grouped by gender or by 21 topics, and tested by kind or topic. You can also go through them like when sorting, and swipe away those you forgot.
+- **Words you know** can be sorted from A to Z, grouped by gender or by 21 topics, and tested by kind, level or topic. You can also go through them like when sorting, and swipe away those you forgot.
 - **Example sentences** with translations show every word in use, after you answer, on the card while you sort it, and in the list of words you know.
 - **Conjugation tables** appear after a verb answer, so you see the form among the others.
 - **French read aloud**, once the phone has [a French voice](#get-a-french-voice). Nothing is read by itself on silent or vibrate.

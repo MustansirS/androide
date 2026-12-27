@@ -663,6 +663,19 @@ class AppTest {
         tag("start-test").assertTextContains("Test me on $size ${if (size == 1) "word" else "words"}")
         picture("test-kind")
         text("All 12").performClick()
+        // So does choosing one or more levels.
+        val easy = model.knownWords.count { it.level == Level.A1 }
+        fun level(name: String) = rule.onNodeWithContentDescription("Level $name")
+        level("C1").performClick()
+        level("C1").assertIsSelected()
+        tag("start-test").assertTextContains("No such words")
+        level("A1").performClick()
+        tag("start-test").assertTextContains("Test me on ${minOf(10, easy)} words")
+        tag("recall").assertTextContains("Go through all $easy words")
+        picture("test-level")
+        level("A1").performClick()
+        level("C1").performClick()
+        tag("start-test").assertTextContains("Test me on 10 words")
         // So does choosing a topic.
         val topic = model.knownWords[0].facts!!.topics[0]
         val about = model.knownWords.count { topic in it.facts!!.topics }

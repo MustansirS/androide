@@ -32,23 +32,25 @@ object KnownWordTest {
 
     /**
      * @param kinds which kinds to ask; empty means all of them.
+     * @param levels words of which levels to ask; empty means all of them.
      * @param topic what the words are about; `null` means anything.
      */
-    fun type(kinds: Set<WordKind>, count: Int, direction: SessionType.Direction, topic: String? = null) = SessionType(
+    fun type(kinds: Set<WordKind>, count: Int, direction: SessionType.Direction, topic: String? = null, levels: Set<Level> = emptySet()) = SessionType(
         ID, "Words you know", wordCount = count, direction = direction, repeatMissedWords = false, unlocksApps = false,
-        topics = (kinds.map { it.name } + listOfNotNull(topic)).toSet().ifEmpty { null })
+        topics = (kinds.map { it.name } + levels.map { it.name } + listOfNotNull(topic)).toSet().ifEmpty { null })
 
-    /** Whether a word is of the chosen kinds and topic. */
+    /** Whether a word is of the chosen kinds, levels and topic. */
     fun asks(word: Entry, type: SessionType): Boolean {
-        val (kinds, topics) = type.topics.orEmpty().partition { name -> WordKind.entries.any { it.name == name } }
-        return (kinds.isEmpty() || word.wordKind.name in kinds) && (topics.isEmpty() || word.facts?.topics.orEmpty().any { it in topics })
+        val (kinds, others) = type.topics.orEmpty().partition { name -> WordKind.entries.any { it.name == name } }
+        val (levels, topics) = others.partition { Level.named(it) != null }
+        return (kinds.isEmpty() || word.wordKind.name in kinds) && (levels.isEmpty() || (word.level ?: Level.A1).name in levels) && (topics.isEmpty() || word.facts?.topics.orEmpty().any { it in topics })
     }
 
     /** The words that have gone longest without a question come first, so that tests work through all of them. */
     fun entries(type: SessionType, marks: Map<String, WordMark>, random: Random): List<Entry> =
         inOrder(type, marks).take(type.wordCount).shuffled(random)
 
-    /** Every known word of the chosen kinds and topic, the one longest without a question first. */
+    /** Every known word of the chosen kinds, levels and topic, the one longest without a question first. */
     fun inOrder(type: SessionType, marks: Map<String, WordMark>): List<Entry> =
         marks.entries.filter { it.value.isKnown }.sortedWith(compareBy({ it.value.checkDue }, { it.key }))
             .mapNotNull { Catalog.wordToKnow(it.key) }
