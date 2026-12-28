@@ -19,6 +19,7 @@ sealed interface Screen {
     @Serializable data object KnownWords : Screen
     @Serializable data class Learning(val level: Level?) : Screen
     @Serializable data class Recall(val type: SessionType) : Screen
+    @Serializable data object ArticleGuide : Screen
     @Serializable data object SpeakingTest : Screen
     @Serializable data class OfSection(val section: Section) : Screen
     @Serializable data class Editor(val type: SessionType) : Screen

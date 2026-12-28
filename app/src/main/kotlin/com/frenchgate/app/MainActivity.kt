@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import com.frenchgate.app.art.Theme
+import com.frenchgate.app.ui.ArticleGuideScreen
 import com.frenchgate.app.ui.BlockedAppsScreen
 import com.frenchgate.app.ui.FinishedScreen
 import com.frenchgate.app.ui.HomeScreen
@@ -146,6 +147,7 @@ private fun Root(app: App, isServiceOn: Boolean) {
                         Screen.Skills -> SkillsScreen(model, back)
                         Screen.Sort -> SortScreen(model, speaker, open, back)
                         Screen.KnownWords -> KnownWordsScreen(model, open, back)
+                        Screen.ArticleGuide -> ArticleGuideScreen(back)
                         is Screen.Learning -> LearningWordsScreen(model, target.level, back)
                         is Screen.Recall -> RecallScreen(model, speaker, target.type, back)
                         Screen.SpeakingTest -> SpeakingTestScreen(model, speaker, back)

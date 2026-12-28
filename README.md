@@ -26,7 +26,7 @@ One switch on the home screen sets the level for the whole app, from A1 to C1. Y
 | Prepositions | Place, time, countries, *à* and *de* | 25 | 47 | 64 | 72 | 75 |
 | Adverbs | Meaning, forming, placing | 12 | 33 | 52 | 61 | 66 |
 | Cognates and faux amis | Friends and false friends | 16 | 37 | 54 | 66 | 72 |
-| Grammar | 17 topics, from articles to the subjunctive | 39 | 94 | 144 | 169 | 175 |
+| Grammar | 19 topics, from articles to the subjunctive | 65 | 186 | 272 | 299 | 305 |
 | Sentences | Whole sentences, both ways | 543 | 1,136 | 1,676 | 2,116 | 2,145 |
 | Mixed | Any of the above in one exercise | | | | | |
 
@@ -48,6 +48,7 @@ Each section comes with ready-made exercises, and you can change, delete or add 
 - **Words you're learning** lists what you said you don't know or haven't got right yet, and lets you practise just those. They also come sooner in your normal exercises.
 - **Words you know** can be sorted from A to Z, grouped by gender or by 21 topics, and tested by kind, level or topic. You can also go through them like when sorting, and swipe away those you forgot.
 - **Example sentences** with translations show every word in use, after you answer, on the card while you sort it, and in the list of words you know.
+- **De or du, à or au?** (in Grammar) practises when *de* and *à* stand alone and when they take an article. The rule and a contrasting example follow every answer, and a guide has all the rules on one page.
 - **What follows a verb** is explained whenever its meaning depends on it: *penser à* is to have in mind, *penser de* to have an opinion. A switch in Settings, off at first, also shows it in brackets after every verb, as in *penser (– / à / de)*.
 - **Conjugation tables** appear after a verb answer, so you see the form among the others.
 - **French read aloud**, once the phone has [a French voice](#get-a-french-voice). Nothing is read by itself on silent or vibrate.
@@ -214,7 +215,7 @@ The app has been tested in emulators with Android 10 and Android 17, with stand-
 
 ## Credits and licences
 
-- Most sentences come from [Tatoeba](https://tatoeba.org), written and translated by its volunteers, under [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Some were given extra accepted answers.
+- Most sentences, and most questions in "De or du, à or au?", come from [Tatoeba](https://tatoeba.org), written and translated by its volunteers, under [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Some were given extra accepted answers.
 - The fonts are Libre Bodoni, Barlow Condensed, Marcellus and Jost, under the SIL Open Font License. The licences are in `app/src/main/assets/licences`.
 - Speech is understood by [Vosk](https://alphacephei.com/vosk/) and its model `vosk-model-small-fr-0.22`, under the Apache License 2.0. The licence is in `app/src/main/assets/licences`.
 - The pictures in Greek Myths were bought from the Etsy seller terrafique. **Keep this repository private** until that licence has been checked for sharing. The original files are not in it.

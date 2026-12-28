@@ -93,6 +93,8 @@ data class Session(
 object Starters {
     val verbLinks get() = SessionType(name = VerbLinks.INSTRUCTION, section = Section.VERBS, verbs = VerbOptions(setOf(VerbOptions.Practice.LINKS)))
 
+    val deOrDu get() = SessionType(name = "De or du, à or au?", section = Section.GRAMMAR, topics = ArticleRules.topics.map { it.name }.toSet())
+
     val cognatesOnly get() = SessionType(
         name = "Cognates only", section = Section.COGNATES, direction = SessionType.Direction.FRENCH_TO_ENGLISH, topics = setOf(CognateContent.COGNATE_TOPIC))
 
@@ -121,6 +123,7 @@ object Starters {
                 cognatesOnly,
                 SessionType(name = "Faux amis only", section = Section.COGNATES, direction = toEnglish, topics = setOf(CognateContent.FALSE_FRIEND_TOPIC)),
                 SessionType(name = "All grammar", section = Section.GRAMMAR),
+                deOrDu,
                 SessionType(name = "Into French", section = Section.SENTENCES, wordCount = 5),
                 SessionType(name = "Into English", section = Section.SENTENCES, wordCount = 5, direction = toEnglish),
                 SessionType(name = "A bit of everything", section = Section.MIXED, direction = SessionType.Direction.MIXED),

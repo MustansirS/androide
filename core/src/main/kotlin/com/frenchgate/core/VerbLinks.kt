@@ -46,7 +46,7 @@ class VerbLinks internal constructor(val infinitive: String, val uses: List<Use>
             if (exercise.isTranslatedSentence) return inSentence(if (exercise.answerLanguage == Language.FRENCH) answer else exercise.prompt)
             val parts = exercise.id.split('/')
             if (parts[0] == "verb" || parts[0] == "word") return of(parts[1])
-            return if (exercise.choices.isEmpty()) null else inSentence(exercise.answerToSay())
+            return if (exercise.asksForVerbLink) inSentence(exercise.answerToSay()) else null
         }
 
         internal fun inSentence(french: String): VerbLinks? {
@@ -116,13 +116,3 @@ class VerbLinks internal constructor(val infinitive: String, val uses: List<Use>
         }
     }
 }
-
-/** The answers to tap instead of typing one. Usually there are none. */
-val Exercise.choices get() = if ("___" in prompt && instruction.startsWith("À, de")) listOf("à", "de", "rien") else emptyList()
-
-/** The whole sentence, with the word that went into the gap in the middle. Only for questions with choices. */
-val Exercise.completed: Triple<String, String, String>
-    get() {
-        val (before, after) = prompt.replace(Regex(" *\\([^)]*\\)"), "").split("___")
-        return if (accepted[0] == "rien") Triple(before, "", after.trim()) else Triple(before, accepted[0], after)
-    }

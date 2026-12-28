@@ -71,7 +71,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import com.frenchgate.app.art.InkBrush
 import com.frenchgate.app.art.Look
 import com.frenchgate.app.art.Theme
+import com.frenchgate.core.ArticleRule
 import com.frenchgate.core.Example
+import com.frenchgate.core.MarkedText
 import com.frenchgate.core.VerbLinks
 import kotlin.math.max
 import kotlin.math.min
@@ -220,6 +222,28 @@ fun VerbLinksPanel(verb: VerbLinks) =
             Caption(use.meaning)
         }
         verb.tip?.let { Text(it, style = Theme.caption, color = Theme.text) }
+    }
+
+/** With the marked words in colour. */
+val MarkedText.shown get() = buildAnnotatedString {
+    for (piece in pieces) if (piece.isMarked) withStyle(SpanStyle(Theme.highlight, fontWeight = FontWeight.Bold)) { append(piece.text) } else append(piece.text)
+}
+
+/** Why "de" or "à" stands alone, or why it doesn't. */
+@Composable
+fun ArticleRulePanel(rule: ArticleRule) =
+    Column(Modifier.fillMaxWidth().testTag("article-rule").semantics(mergeDescendants = true) {}.panel(), Arrangement.spacedBy(10.dp)) {
+        @Composable fun example(example: ArticleRule.Example) = Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(example.french.shown, style = Theme.body, color = Theme.text)
+            Caption(example.english)
+        }
+        Text(rule.title, style = Theme.heading, color = Theme.muted)
+        Text(rule.text.shown, style = Theme.body, color = Theme.text)
+        example(rule.example)
+        Column(Modifier.padding(top = 2.dp), Arrangement.spacedBy(4.dp)) {
+            Text("Compare", style = Theme.caption, color = Theme.muted, fontWeight = FontWeight.Bold)
+            example(rule.contrast)
+        }
     }
 
 /** A plate with a fine double border. */

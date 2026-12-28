@@ -66,6 +66,7 @@ fun SectionScreen(model: AppModel, section: Section, open: (Screen) -> Unit, bac
             Caption(greeting.english, align = TextAlign.Center)
         }
     }
+    if (section == Section.GRAMMAR) LinkRow("De or du, à or au?", "The rules, with examples", Modifier.testTag("article-guide")) { open(Screen.ArticleGuide) }
     for (type in model.types(section)) SessionRow(model, type) { open(Screen.Editor(type)) }
     GateButton("New exercise", isOutlined = true) {
         open(Screen.Editor(SessionType(name = "", section = section,

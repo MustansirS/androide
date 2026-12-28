@@ -84,6 +84,7 @@ import com.frenchgate.core.alternatives
 import com.frenchgate.core.answerToSay
 import com.frenchgate.core.cognateKind
 import com.frenchgate.core.questionToSay
+import com.frenchgate.core.ArticleRule
 import com.frenchgate.core.VerbLinks
 import com.frenchgate.core.choices
 import com.frenchgate.core.completed
@@ -252,6 +253,7 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
             val isChoice = now.exercise.choices.isNotEmpty()
             val verb = VerbLinks.of(now.exercise, now.matched)?.takeIf { it.needsExplaining || isChoice || model.showsVerbLinks }
             if (isChoice && verb != null) VerbLinksPanel(verb)
+            ArticleRule.of(now.exercise)?.let { ArticleRulePanel(it) }
             if (now.alternatives.isNotEmpty()) AlternativesPanel(now.alternatives, now.exercise.isSentence)
             ExamplesPanel(Examples.of(now.exercise.id), speaker)
             if (now.showsWholeTense) TensePanel(now.tables.filter { it.isAsked || it.tense == Tense.PRESENT }.sortedByDescending { it.isAsked })
@@ -295,9 +297,9 @@ private fun Question(model: AppModel, speaker: Speaker, exercise: Exercise, answ
     }
 }
 
-/** Three buttons instead of a text field. A tap is the answer. */
+/** A few buttons instead of a text field. A tap is the answer. */
 @Composable
-private fun Choices(exercise: Exercise, answered: Answered?, submit: (String) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun Choices(exercise: Exercise, answered: Answered?, submit: (String) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(if (exercise.choices.size > 3) 7.dp else 10.dp)) {
     for (choice in exercise.choices) {
         val isRight = answered != null && choice in exercise.accepted
         val isMissed = answered != null && answered.typed == choice && !isRight
@@ -349,10 +351,11 @@ private fun Feedback(answered: Answered, speaker: Speaker) {
             @Composable fun remark(text: String) = Text(text, style = Theme.body, color = Theme.muted)
             if (exercise.choices.isNotEmpty()) {
                 Label(if (verdict.isCorrect) "Correct" else "Not quite", if (verdict.isCorrect) Icons.right else Icons.wrong, if (verdict.isCorrect) Theme.good else Theme.bad)
-                val (before, link, after) = exercise.completed
+                // Of two right answers, the one that was tapped.
+                val (before, link, after) = exercise.completed((verdict as? Verdict.Correct)?.spelling)
                 Text(buildAnnotatedString {
                     append(before)
-                    withStyle(SpanStyle(Theme.good)) { append(link) }
+                    withStyle(SpanStyle(Theme.good)) { append(link.replace(' ', '\u00A0')) } // "à la" stays on one line.
                     append(after)
                 }, style = Theme.title, color = Theme.text)
                 if (link.isEmpty()) remark("Nothing goes in between.")
