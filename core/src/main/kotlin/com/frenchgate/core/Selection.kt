@@ -2,6 +2,7 @@ package com.frenchgate.core
 
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.ln
 import kotlin.random.Random
 
 object EntrySelector {
@@ -11,10 +12,11 @@ object EntrySelector {
      * Words the user marked as known stay out, except for one check question now and then,
      * or when nothing else is left. Words they said they don't know get up to half of what reviews and weak skills leave.
      * The chosen entries come back in random order. A small pool gives a shorter session.
+     * @param level the user's own. New material is a mix around it, and at most one question in ten is above it.
      */
     fun select(
         count: Int, entries: List<Entry>, records: Map<String, ReviewRecord>, skills: SkillReport = SkillReport(),
-        focus: SessionType.Focus = SessionType.Focus.BALANCED, marks: Map<String, WordMark> = emptyMap(), now: Long, random: Random,
+        focus: SessionType.Focus = SessionType.Focus.BALANCED, marks: Map<String, WordMark> = emptyMap(), level: Level = Level.C2, now: Long, random: Random,
     ): List<Entry> {
         val everything = entries.distinctBy { it.id }
         val (marked, pool) = everything.partition { marks[it.id]?.isKnown == true }
@@ -28,22 +30,25 @@ object EntrySelector {
 
         // Weak skills take turns, weakest first. Fresh examples come before ones already seen.
         val weak = roundRobin(skills.skills(SkillScore.Standing.WEAK).map { (skill) ->
-            inOrder(unseen.filter { skill in it.skills }, random) + early.filter { skill in it.skills }
+            inOrder(unseen.filter { skill in it.skills }, level, random) + early.filter { skill in it.skills }
         })
         // What is already strong can wait: its reviews keep it alive.
         val (strong, other) = unseen.partition { entry -> entry.skills.firstOrNull()?.let { skills.standing(it) == SkillScore.Standing.STRONG } ?: false }
-        val new = inOrder(other, random) + inOrder(strong, random)
+        val new = inOrder(other, level, random) + inOrder(strong, level, random)
 
         // What the user said they don't know, the longest waiting first.
         val asked = unseen.filter { it.id in marks }.sortedBy { marks.getValue(it.id).date }
 
         val chosen = mutableListOf<Entry>()
         val taken = mutableSetOf<String>()
+        var harder = (count + 9) / 10
         fun take(limit: Int, source: List<Entry>) {
             var left = minOf(limit, count - chosen.size)
             for (entry in source) {
                 if (left <= 0) return
-                if (!taken.add(entry.id)) continue
+                if (entry.id in taken) continue
+                if (difficulty(entry) > level && harder-- <= 0) continue
+                taken += entry.id
                 chosen += entry
                 left--
             }
@@ -60,15 +65,47 @@ object EntrySelector {
     }
 
     /**
-     * The highest level first, taking turns between sections and strands,
+     * A verb counts by its own level, even in a harder tense: "que j'aie" is still practice of "avoir".
+     * What follows a verb has a level of its own: "tenir" is easy, "tenir à" less so.
+     * The user's own words have no level and always fit.
+     */
+    internal fun difficulty(entry: Entry): Level {
+        val verb = if ("/link/" in entry.id) null else VerbCatalog.verb(entry.id)
+        return verb?.level ?: entry.level ?: Level.A1
+    }
+
+    /**
+     * A mix of levels, taking turns between sections and strands,
      * so 5,000 conjugations cannot crowd out 80 participles.
      */
-    private fun inOrder(entries: List<Entry>, random: Random): List<Entry> =
+    private fun inOrder(entries: List<Entry>, level: Level, random: Random): List<Entry> =
         takeTurns(entries.groupBy { it.section }.values.map { section ->
-            section.groupBy { it.level ?: Level.C2 }.toSortedMap(reverseOrder()).values.flatMap { level ->
-                takeTurns(level.groupBy { it.strand }.values.map { it.shuffled(random) }, random)
+            val levels = section.groupBy { if (it.level == null) level else difficulty(it) }.toSortedMap().mapValues { (_, part) ->
+                takeTurns(part.groupBy { it.strand }.values.map { shuffled(it, random) }, random)
             }
+            mixed(levels, level, random)
         }, random)
+
+    /** About half from the user's own level and one in twenty from above it. The levels below share the rest. */
+    private fun mixed(levels: Map<Level, List<Entry>>, own: Level, random: Random): List<Entry> {
+        class Part(val weight: Double, val entries: Iterator<Entry>)
+        val below = maxOf(levels.keys.count { it < own }, 1)
+        val left = levels.map { (level, entries) -> Part(if (level == own) 0.5 else if (level > own) 0.05 else 0.45 / below, entries.iterator()) }.toMutableList()
+        return buildList {
+            while (left.isNotEmpty()) {
+                var place = random.nextDouble() * left.sumOf { it.weight }
+                val part = left.firstOrNull { place -= it.weight; place < 0 } ?: left.last()
+                add(part.entries.next())
+                if (!part.entries.hasNext()) left -= part
+            }
+        }
+    }
+
+    /** In random order, with the most useful verbs more often near the front. */
+    private fun shuffled(entries: List<Entry>, random: Random): List<Entry> {
+        if (entries.first().section != Section.VERBS) return entries.shuffled(random)
+        return entries.map { it to -ln(random.nextDouble()) / (VerbCatalog.verb(it.id)?.let(VerbCatalog::weight) ?: 1.0) }.sortedBy { it.second }.map { it.first }
+    }
 
     private fun takeTurns(groups: List<List<Entry>>, random: Random) = roundRobin(groups.shuffled(random))
 

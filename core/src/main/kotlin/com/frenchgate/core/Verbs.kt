@@ -97,10 +97,21 @@ object VerbCatalog {
         }
     }
 
-    internal fun entries(options: VerbOptions, level: Level): List<Entry> {
+    /** Asked more often than other verbs, because so much else is built on them. */
+    private val essential = setOf("être", "avoir", "aller", "faire")
+    private val common = setOf("pouvoir", "vouloir", "devoir", "savoir", "venir", "prendre", "dire", "voir", "mettre")
+
+    /** How much likelier a new question about this verb is than one about any other verb of its level. */
+    internal fun weight(verb: Verb) = if (verb.infinitive in essential) 16.0 else if (verb.infinitive in common) 4.0 else 1.0
+
+    /**
+     * @param level decides which tenses there are.
+     * @param limit the level of the hardest verbs.
+     */
+    internal fun entries(options: VerbOptions, level: Level, limit: Level = level): List<Entry> {
         val tenses = options.activeTenses(level)
-        val links = if (VerbOptions.Practice.LINKS in options.practice) VerbLinks.entries(options.kinds, level) else emptyList()
-        return verbs.filter { it.level <= level && it.belongs(options.kinds) }.flatMap { verb ->
+        val links = if (VerbOptions.Practice.LINKS in options.practice) VerbLinks.entries(options.kinds, limit) else emptyList()
+        return verbs.filter { it.level <= limit && it.belongs(options.kinds) }.flatMap { verb ->
             buildList {
                 if (VerbOptions.Practice.INFINITIVES in options.practice) add(infinitive(verb))
                 if (VerbOptions.Practice.PAST_PARTICIPLES in options.practice) add(participle(verb, "past", verb.pastParticiple, Level.A2))

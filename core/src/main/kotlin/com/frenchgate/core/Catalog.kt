@@ -149,12 +149,14 @@ object Catalog {
     /**
      * What a session can draw on.
      * @param ownWords words from the user's own lists; they belong to Vocabulary.
+     * @param looksAhead also what the next level adds, for the rare harder question. Verbs keep the tenses of `level`.
      */
-    fun entries(type: SessionType, level: Level, ownWords: List<Entry> = emptyList()): List<Entry> {
+    fun entries(type: SessionType, level: Level, ownWords: List<Entry> = emptyList(), looksAhead: Boolean = false): List<Entry> {
+        val limit = if (looksAhead) levels.firstOrNull { it > level } ?: level else level
         if (type.section == Section.MIXED) {
-            return Section.withContent.filter { it in type.mixedSections }.flatMap { entries(it, type.verbs, level, ownWords) }
+            return Section.withContent.filter { it in type.mixedSections }.flatMap { entries(it, type.verbs, level, limit, ownWords) }
         }
-        val all = entries(type.section, type.verbs, level, ownWords)
+        val all = entries(type.section, type.verbs, level, limit, ownWords)
         // Verbs have their own, finer controls.
         val topics = type.topics
         return if (type.section == Section.VERBS || topics == null) all else all.filter { it.topic in topics }
@@ -163,9 +165,9 @@ object Catalog {
     /** Topics with something to offer at this level, in a sensible order. */
     fun topics(section: Section, level: Level): List<String> = upTo(level, builtIn(section)).map { it.topic }.distinct()
 
-    private fun entries(section: Section, verbs: VerbOptions, level: Level, ownWords: List<Entry>): List<Entry> =
-        if (section == Section.VERBS) VerbCatalog.entries(verbs, level)
-        else upTo(level, builtIn(section)) + (if (section == Section.VOCABULARY) ownWords else emptyList())
+    private fun entries(section: Section, verbs: VerbOptions, level: Level, limit: Level, ownWords: List<Entry>): List<Entry> =
+        if (section == Section.VERBS) VerbCatalog.entries(verbs, level, limit)
+        else upTo(limit, builtIn(section)) + (if (section == Section.VOCABULARY) ownWords else emptyList())
 
     private fun upTo(level: Level, entries: List<Entry>) = entries.filter { (it.level ?: Level.A1) <= level }
 

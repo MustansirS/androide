@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// The first line of the notes shown after an update is the version, for example "# 1.2.3".
+val version = providers.fileContents(rootProject.layout.projectDirectory.file("core/src/main/resources/content/whats_new.md")).asText.get().lineSequence().first().removePrefix("# ").trim()
+
 android {
     namespace = "com.frenchgate.app"
     compileSdk {
@@ -13,8 +16,9 @@ android {
         applicationId = "com.frenchgate.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // 1.2.3 becomes 10203. Android only installs an update whose number is not lower.
+        versionCode = version.split('.').fold(0) { code, part -> code * 100 + part.toInt() }
+        versionName = version
         // The speech library is large, and these two cover all phones.
         ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         // GitHub's emulators are not phones, so their test build needs one more: -Px86

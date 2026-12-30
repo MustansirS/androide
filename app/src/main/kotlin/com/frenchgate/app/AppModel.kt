@@ -24,6 +24,7 @@ import com.frenchgate.core.SkillReport
 import com.frenchgate.core.Streak
 import com.frenchgate.core.Unlock
 import com.frenchgate.core.Verdict
+import com.frenchgate.core.WhatsNew
 import com.frenchgate.core.WordMark
 import com.frenchgate.core.WordSorter
 import com.frenchgate.core.WordTurn
@@ -78,6 +79,9 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         private set
     /** A word opened from a widget on the lock screen. */
     var openedWord by mutableStateOf<Entry?>(null)
+    /** What changed since the version used before. Empty once the user has seen it. */
+    var news by mutableStateOf(WhatsNew.since(settings.getString(Storage.SEEN_VERSION, null) ?: WhatsNew.FIRST_VERSION))
+        private set
     var changedWord by mutableStateOf<WordChange?>(null)
         private set
     /** Answers the user has added with "I was right", newest first. */
@@ -120,6 +124,11 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
             readsState = on
             settings.edit().putBoolean(READS, on).apply()
         }
+
+    fun readNews() {
+        settings.edit().putString(Storage.SEEN_VERSION, WhatsNew.version).apply()
+        news = emptyList()
+    }
 
     private var speakingState by mutableStateOf(settings.getBoolean(SPEAKS, false))
     /** Shows a microphone button wherever the answer is in French. */
@@ -331,7 +340,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         if (!canResume(type)) {
             val entries = if (type.testsKnownWords) KnownWordTest.entries(type, marks, Random)
                 else if (type.practisesLearningWords) LearningWords.entries(type, marks, records, Random)
-                else EntrySelector.select(type.wordCount, Catalog.entries(type, level), records, skills, type.focus, marks, clock(), Random)
+                else EntrySelector.select(type.wordCount, Catalog.entries(type, level, looksAhead = true), records, skills, type.focus, marks, level, clock(), Random)
             if (entries.isEmpty()) {
                 errorMessage = if (type.testsKnownWords) "None of the words you know are of this kind." else "This exercise has no questions at level $level. Edit it to include more."
                 return
