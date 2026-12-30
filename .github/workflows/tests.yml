@@ -49,6 +49,11 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      # Built first, because the emulator needs the whole computer.
+      - name: Build
+        env:
+          ORG_GRADLE_PROJECT_x86: "true"
+        run: ./gradlew -q :core:testClasses :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Start an emulator
         run: tools/emulator.sh ${{ matrix.image }}
       - name: App tests
@@ -63,4 +68,5 @@ jobs:
           path: |
             ${{ runner.temp }}/pictures
             ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/android.log
           retention-days: 7
