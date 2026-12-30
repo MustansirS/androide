@@ -221,11 +221,15 @@ class AppTest {
         back()
         open("verbs")
         start("Conjugations")
-        // Most verbs take something, so one turns up soon.
-        for (i in 0 until 9) {
+        // About one verb in three takes something. Right answers bring new verbs, while wrong ones come back.
+        for (i in 0 until 40) {
             if (rule.onAllNodes(hasTestTag("prompt") and hasText("(", substring = true)).fetchSemanticsNodes().isNotEmpty()) break
-            skip()
+            answer()
             next()
+            if (model.summary != null) {
+                text("Done").performClick()
+                start("Conjugations")
+            }
         }
         tag("prompt").assertTextContains("(", substring = true)
         picture("brackets")
