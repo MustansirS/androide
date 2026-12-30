@@ -123,8 +123,9 @@ class AppTest {
     private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     private fun says(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     private fun SemanticsNodeInteraction.press() { performScrollTo().performClick() }
-    /** Presses the button itself, not its place on the screen, which moves when the keyboard slides in. */
+    /** These press the button itself, not its place on the screen, which moves when the keyboard slides in. */
     private fun skip() { text("I don't know").performSemanticsAction(SemanticsActions.OnClick) }
+    private fun next() { text("Continue").performSemanticsAction(SemanticsActions.OnClick) }
     private fun back() = rule.onNodeWithContentDescription("Back").performClick()
     private fun open(section: String) = tag("section-$section").press()
     private fun start(session: String) = tag("session-$session").press()
@@ -145,7 +146,7 @@ class AppTest {
     private fun finishSession() {
         repeat(40) {
             answer()
-            text("Continue").performClick()
+            next()
             if (model.summary != null) return text("right first time").assertExists().let {}
         }
         error("The session never finished")
@@ -187,7 +188,7 @@ class AppTest {
             tag("article-rule").assertTextContains(rule.title)
             tag("verb-links").assertDoesNotExist()
             picture(if (wrongly) "article-wrong" else "article-right")
-            text("Continue").performClick()
+            next()
         }
     }
 
@@ -204,12 +205,12 @@ class AppTest {
         tag("verb-links").assertExists()
         tag("feedback").assertTextContains("Correct")
         picture("choice-right")
-        text("Continue").performClick()
+        next()
         answer(wrongly = true)
         tag("feedback").assertTextContains("Not quite")
         text("I was right").assertDoesNotExist()
         picture("choice-wrong")
-        text("Continue").performClick()
+        next()
         text("Leave").performClick()
         back()
 
@@ -224,7 +225,7 @@ class AppTest {
         for (i in 0 until 9) {
             if (rule.onAllNodes(hasTestTag("prompt") and hasText("(", substring = true)).fetchSemanticsNodes().isNotEmpty()) break
             skip()
-            text("Continue").performClick()
+            next()
         }
         tag("prompt").assertTextContains("(", substring = true)
         picture("brackets")
@@ -243,7 +244,7 @@ class AppTest {
         picture("question")
         skip()
         picture("missed")
-        text("Continue").performClick()
+        next()
         answer()
         assertEquals("the word in two sentences", 2, rule.onAllNodesWithTag("example").fetchSemanticsNodes().size)
         // Right first time, so the word is known from now on, unless the user would rather practise it.
@@ -251,7 +252,7 @@ class AppTest {
         picture("correct")
         tag("keep-practising").press()
         tag("changed-word").assertTextContains("It stays in your practice.")
-        text("Continue").performClick()
+        next()
         text("Leave").performClick()
         tag("session-Quick 5").assertExists("back in the same section")
         back()
@@ -290,7 +291,7 @@ class AppTest {
         text("I was right").performClick()
         text("I was right").assertDoesNotExist()
         text("Counted as right").assertExists()
-        text("Continue").performClick()
+        next()
         finishSession()
         text("5 of 5").assertExists()
         text("Open", substring = true).assertDoesNotExist()
@@ -325,7 +326,7 @@ class AppTest {
         text("Almost perfect").assertExists()
         var sawAlternatives = exists("alternatives")
         picture("almost")
-        text("Continue").performClick()
+        next()
 
         // One word too many is a mistake, and the nearest right answer is shown.
         val expected = model.session!!.current!!.accepted[0]
@@ -338,7 +339,7 @@ class AppTest {
         var sawMoved = false
         repeat(6) {
             if (sawAlternatives && sawMoved) return@repeat
-            text("Continue").performClick()
+            next()
             if (model.session == null) return@repeat
             answer { right -> right.split(" ").let { listOf("zut", it.last()) + it.dropLast(1) }.joinToString(" ") }
             sawAlternatives = sawAlternatives || exists("alternatives")
@@ -429,7 +430,7 @@ class AppTest {
                 assertTrue("all persons are listed", length() > short)
                 picture("every-tense")
             }
-            text("Continue").performClick()
+            next()
         }
         text("Leave").performClick()
         picture("sessions")
@@ -446,7 +447,7 @@ class AppTest {
         start("Imparfait")
         answer()
         assertTrue(!exists("present-reference") && !exists("every-tense"))
-        text("Continue").performClick()
+        next()
         text("Leave").performClick()
 
         // The level and the new session are still there after a restart.
@@ -467,7 +468,7 @@ class AppTest {
         val missed = mutableSetOf<String>()
         while (missed.size < 6) {
             if (missed.add(model.session!!.current!!.id)) skip() else answer()
-            text("Continue").performClick()
+            next()
         }
         text("Leave").performClick()
         back()
@@ -487,7 +488,7 @@ class AppTest {
         assertTrue(!exists("speak"))
         answer()
         assertTrue(exists("speak"))
-        text("Continue").performClick()
+        next()
         text("Leave").performClick()
         start("Into English")
         assertTrue("the French is already on screen", exists("speak"))
@@ -651,7 +652,7 @@ class AppTest {
         tag("practise").performClick()
         repeat(2) {
             answer()
-            text("Continue").performClick()
+            next()
         }
         text("2 of 2").assertExists()
         tag("what-happens-next").assertTextContains("2 words you got right are now among the words you know", substring = true)
@@ -784,10 +785,10 @@ class AppTest {
         picture("test-miss")
         tag("keep-known").press()
         text("It stays marked as known.").assertExists()
-        text("Continue").performClick()
+        next()
         repeat(9) {
             answer(wrongly = it < 2)
-            text("Continue").performClick()
+            next()
         }
         text("7 of 10").assertExists()
         text("Words you missed").assertExists()
@@ -923,10 +924,10 @@ class AppTest {
             rule.waitUntil(5000) { says(right) }
             text("Check").performClick()
             text("I was right").assertDoesNotExist()
-            text("Continue").performClick()
+            next()
             // Typing still works as before.
             answer()
-            text("Continue").performClick()
+            next()
             text("Leave").performClick()
             start("Into English")
             assertTrue("the answer is in English", !exists("microphone"))
@@ -960,7 +961,7 @@ class AppTest {
             picture("theme-$id-4")
             skip()
             picture("theme-$id-5")
-            text("Continue").performClick()
+            next()
             text("Leave").performClick()
             back()
         }
@@ -1018,7 +1019,7 @@ class AppTest {
         val before = model.session
         InstrumentationRegistry.getInstrumentation().runOnMainSync { model.startUnlockSession(BlockedApp("com.instagram.android", "Instagram")) }
         assertEquals(before, model.session)
-        text("Continue").performClick()
+        next()
         finishSession()
         // Only the way back to the app that was opened last.
         text("Open Instagram").assertExists()
