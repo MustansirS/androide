@@ -209,7 +209,7 @@ tools/golden-on-phone.sh SERIAL...  # whether a phone decides the same as the Ma
 
 `adb devices` lists the serials. `tools/test.sh -p FOLDER SERIAL...` also saves pictures of the screens. On a phone, the tests put a test build over the app but leave its progress alone.
 
-GitHub runs all of them for every pull request and after every merge, on Android 10 and Android 17 (`.github/workflows/tests.yml`).
+GitHub runs all of them for every pull request and after every merge, on Android 10 and Android 16 (`.github/workflows/tests.yml`). The emulator for Android 17 crashes on GitHub's computers, so run the tests on Android 17 on a Mac now and then.
 
 The tests have been run in emulators with Android 10 and Android 17, with stand-ins for Instagram and YouTube. Real phones have only been tried by hand, and not every part of the app on them yet.
 

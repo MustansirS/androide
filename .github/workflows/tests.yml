@@ -39,7 +39,8 @@ jobs:
       matrix:
         include:
           - { name: 10, image: "29" }
-          - { name: 17, image: "37.0" }
+          # Not 17: on these computers its emulator crashes whenever Android reads back a picture of the screen (a fault in Google's image).
+          - { name: 16, image: "36" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

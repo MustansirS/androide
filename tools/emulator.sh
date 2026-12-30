@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes and starts an emulator on one of GitHub's Linux computers: tools/emulator.sh ANDROID_VERSION   (29 or 37.0, for example)
+# Makes and starts an emulator on one of GitHub's Linux computers: tools/emulator.sh ANDROID_VERSION   (29 or 36, for example)
 # It has the same screen as the emulators on the Mac, and answers as emulator-5554.
 set -euo pipefail
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
@@ -18,9 +18,6 @@ for _ in $(seq 150); do
     if [ "$($adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then
         # Android's own log, to see what happened if a run fails.
         nohup $adb logcat -b main,system,crash -v time '*:W' > "${RUNNER_TEMP:-/tmp}/android.log" 2>&1 &
-        # A new phone is still busy for a while after it says that it is ready.
-        until $adb shell service check package 2>/dev/null | grep -q ': found'; do sleep 2; done
-        sleep 30
         echo "Android $1 is running."; exit 0
     fi
     sleep 2
