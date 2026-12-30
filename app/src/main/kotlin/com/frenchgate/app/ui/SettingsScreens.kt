@@ -62,6 +62,7 @@ import com.frenchgate.app.art.ThemePack
 import com.frenchgate.core.Example
 import com.frenchgate.core.Section
 import com.frenchgate.core.TatoebaContent
+import com.frenchgate.core.WhatsNew
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -119,6 +120,7 @@ fun SettingsScreen(model: AppModel, speaker: Speaker, open: (Screen) -> Unit, ba
         FormLink("Tatoeba") { context.open(web(TatoebaContent.WEBSITE)) }
         FormLink("Licence: CC BY 2.0 FR") { context.open(web(TatoebaContent.LICENCE)) }
     }
+    FormGroup { FormLink("What's new", "Version ${WhatsNew.version}", Modifier.testTag("whats-new-link")) { open(Screen.WhatsNew) } }
 }
 
 private const val NO_VOICE = "Your phone has no French voice yet. One free way to get one: install SherpaTTS from F-Droid and download a French voice in it. " +

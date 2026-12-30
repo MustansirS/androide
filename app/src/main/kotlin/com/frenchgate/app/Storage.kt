@@ -13,6 +13,7 @@ import com.frenchgate.core.Language
 import com.frenchgate.core.ReviewRecord
 import com.frenchgate.core.SessionType
 import com.frenchgate.core.Starters
+import com.frenchgate.core.WhatsNew
 import com.frenchgate.core.WordDeckStore
 import com.frenchgate.core.WordMark
 import com.frenchgate.core.json
@@ -34,6 +35,8 @@ class Storage(context: Context, name: String = "FrenchGate") {
         folder.mkdirs()
         progress = Progress(context, File(folder, "progress.db"))
         if (!settings.getBoolean(STARTED, false)) {
+            // Nothing is new to a new user.
+            settings.edit().putString(SEEN_VERSION, WhatsNew.version).apply()
             if (progress.sessionTypes().isEmpty()) progress.change { Starters.all.forEach(::save) }
             settings.edit().putBoolean(STARTED, true).apply()
         }
@@ -49,10 +52,12 @@ class Storage(context: Context, name: String = "FrenchGate") {
         }
     }
 
-    private companion object {
-        const val STARTED = "addedStarterSessions"
-        const val VERB_LINKS = "addedVerbLinks"
-        const val DE_OR_DU = "addedDeOrDu"
+    companion object {
+        /** The version whose news the user has seen. */
+        const val SEEN_VERSION = "seenVersion"
+        private const val STARTED = "addedStarterSessions"
+        private const val VERB_LINKS = "addedVerbLinks"
+        private const val DE_OR_DU = "addedDeOrDu"
     }
 }
 

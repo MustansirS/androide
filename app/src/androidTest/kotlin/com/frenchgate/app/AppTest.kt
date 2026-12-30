@@ -57,6 +57,7 @@ import com.frenchgate.core.Tense
 import com.frenchgate.core.WordDeck
 import com.frenchgate.core.WordList
 import com.frenchgate.core.WordMark
+import com.frenchgate.core.WhatsNew
 import com.frenchgate.core.WordSorter
 import com.frenchgate.core.choices
 import com.frenchgate.core.facts
@@ -165,6 +166,38 @@ class AppTest {
 
     private fun save(picture: Bitmap, name: String) =
         File(app.getExternalFilesDir("pictures"), "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+    @Test fun whatsNew() {
+        launch()
+        expectNoNews()
+        set("seenVersion", "1.0.0")
+        set("blockingOn", false)
+        launch()
+        tag("whats-new").assertExists()
+        text("Version ${WhatsNew.version}").assertExists()
+        picture("whats-new")
+        text("Continue").performClick()
+        rule.waitUntil(5_000) { !exists("whats-new") }
+        launch()
+        expectNoNews()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        tag("whats-new-link").press()
+        text(WhatsNew.releases[0].changes[0].title).assertExists()
+        picture("whats-new-again")
+        back()
+        back()
+
+        // It waits for the end of an exercise.
+        set("seenVersion", "1.0.0")
+        set("blockingOn", true)
+        launch(MainActivity.unlock(app, "com.instagram.android"))
+        tag("prompt").assertExists()
+        expectNoNews()
+        text("Leave").performClick()
+        tag("whats-new").assertExists()
+    }
+
+    private fun expectNoNews() = tag("whats-new").assertDoesNotExist()
 
     @Test fun deOrDu() {
         set("blockingOn", false)

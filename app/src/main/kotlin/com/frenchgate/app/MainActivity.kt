@@ -51,6 +51,8 @@ import com.frenchgate.app.ui.SortScreen
 import com.frenchgate.app.ui.SpeakingTestScreen
 import com.frenchgate.app.ui.TextButton
 import com.frenchgate.app.ui.ThemesScreen
+import com.frenchgate.app.ui.WhatsNewScreen
+import com.frenchgate.app.ui.WhatsNewSheet
 import com.frenchgate.app.ui.WordSheet
 import com.frenchgate.app.ui.themeBackground
 import com.frenchgate.core.json
@@ -150,6 +152,7 @@ private fun Root(app: App, isServiceOn: Boolean) {
                         Screen.ArticleGuide -> ArticleGuideScreen(back)
                         is Screen.Learning -> LearningWordsScreen(model, target.level, back)
                         is Screen.Recall -> RecallScreen(model, speaker, target.type, back)
+                        Screen.WhatsNew -> WhatsNewScreen(back)
                         Screen.SpeakingTest -> SpeakingTestScreen(model, speaker, back)
                         is Screen.OfSection -> SectionScreen(model, target.section, open, back)
                         is Screen.Editor -> SessionEditor(model, target.type, back)
@@ -159,6 +162,8 @@ private fun Root(app: App, isServiceOn: Boolean) {
             }
         }
         model.openedWord?.let { WordSheet(model, speaker, it) }
+        // Never in the way of an exercise, or of a word opened from the lock screen.
+        if (model.news.isNotEmpty() && shown == Screen.Home && model.openedWord == null) WhatsNewSheet(model)
         model.errorMessage?.let { message ->
             AlertDialog({ model.errorMessage = null }, containerColor = Theme.panel,
                 title = { Text("Something went wrong", style = Theme.heading, color = Theme.text) },

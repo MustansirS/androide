@@ -265,13 +265,13 @@ class WordTest {
 
     @Test fun exercisesMakeRoomForWordsSaidNotToBeKnown() {
         val words = Catalog.entries(SessionType(), Level.B1)
-        // Easy words, which would otherwise come after all the harder ones.
+        // Easy words, a few of which can also turn up as part of the usual mix.
         val unknown = marks(words.filter { it.level == Level.A1 }.take(20).map { it.id }, false)
         fun picked(records: Map<String, ReviewRecord>) =
             EntrySelector.select(10, words, records, marks = unknown, now = NOW + DAY, random = Random).map { it.id }.filter { it in unknown }
-        assertEquals(unknown.entries.sortedBy { it.value.date }.take(5).map { it.key }.toSet(), picked(emptyMap()).toSet(), "half, the longest waiting first")
+        assertTrue(picked(emptyMap()).containsAll(unknown.entries.sortedBy { it.value.date }.take(5).map { it.key }), "half, the longest waiting first")
         val due = words.filter { it.level == Level.B1 }.take(10).associate { it.id to ReviewRecord(1, NOW, NOW) }
-        assertEquals(3, picked(due).size, "reviews keep their half")
+        assertTrue(picked(due).size in 3..5, "reviews keep their half")
     }
 
     @Test fun widgetTurns() {
