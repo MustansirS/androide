@@ -200,6 +200,13 @@ object Catalog {
     /** Where a built-in exercise comes from. */
     fun section(exerciseID: String): Section? = if (exerciseID.startsWith("verb/")) Section.VERBS else byID[exerciseID]?.section
 
+    /** How hard a built-in exercise is. See `EntrySelector.difficulty`. */
+    internal fun level(exerciseID: String): Level? = when {
+        "/link/" in exerciseID -> VerbLinks.level(exerciseID)
+        exerciseID.startsWith("verb/") -> VerbCatalog.verb(exerciseID)?.level
+        else -> byID[exerciseID]?.let { it.level ?: Level.A1 }
+    }
+
     private val cognateKinds by lazy {
         firstByID(CognateContent.entries).mapValues { if (it.value.topic == CognateContent.FALSE_FRIEND_TOPIC) CognateKind.FALSE_FRIEND else CognateKind.COGNATE }
     }

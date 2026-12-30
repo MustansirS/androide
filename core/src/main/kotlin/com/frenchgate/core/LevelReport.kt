@@ -1,0 +1,79 @@
+package com.frenchgate.core
+
+import kotlin.math.pow
+
+/**
+ * How well questions of each level go the first time they are asked, and so how much of each level to ask next.
+ * Every section is judged on its own: someone can be B1 in vocabulary and A2 in conjugations.
+ */
+class LevelReport(answers: List<AnswerRecord> = emptyList()) {
+    /** Later answers to the same question say how well it was remembered, not how hard its level is. */
+    private val scores: Map<Pair<Section, Level>, Double> = answers.sortedBy { it.date }.distinctBy { it.exerciseID }.mapNotNull { answer ->
+        val section = Catalog.section(answer.exerciseID) ?: return@mapNotNull null
+        val level = Catalog.level(answer.exerciseID) ?: return@mapNotNull null
+        (section to level) to answer.correct
+    }.groupBy({ it.first }, { it.second }).mapValues { (_, all) ->
+        val latest = all.takeLast(WINDOW)
+        (latest.count { it } + STARTING_SCORE * STARTING_WEIGHT) / (latest.size + STARTING_WEIGHT)
+    }
+
+    /** From 0 to 1. */
+    internal fun score(section: Section, level: Level) = scores[section to level] ?: STARTING_SCORE
+
+    /**
+     * The share of new questions for each level up to the one above `own`. They add up to 1.
+     * The aim is that most answers are right, but not all: easier levels fade as they go well, and return if they don't.
+     */
+    internal fun shares(section: Section, own: Level): Map<Level, Double> {
+        val limits = Limits.of(section)
+        val below = Level.entries.filter { it < own }
+        // The nearest level matters most, each one further down half as much.
+        fun nearness(level: Level) = 0.5.pow(own.ordinal - level.ordinal)
+        val easierScore = if (below.isEmpty()) STARTING_SCORE else below.sumOf { nearness(it) * score(section, it) } / below.sumOf(::nearness)
+        val ownScore = score(section, own)
+
+        // Someone who struggles at their own level needs more of the easier ones, even when those go well.
+        val easier = if (below.isEmpty()) 0.0
+            else minOf(between(easierScore, 0.5 to 0.6, 0.75 to 0.45, 0.9 to limits.leastEasier) + maxOf(0.0, 0.7 - ownScore), 0.7)
+        val harder = between(minOf(ownScore, easierScore), 0.6 to 0.0, 0.75 to limits.usualHarder, 0.9 to limits.mostHarder)
+
+        // Of the easier levels, the ones that go badly get more.
+        fun need(level: Level) = nearness(level) * (1.1 - score(section, level))
+        val needs = below.sumOf(::need)
+        return buildMap {
+            for (level in below) put(level, easier * need(level) / needs)
+            put(own, 1 - easier - harder)
+            Level.entries.getOrNull(own.ordinal + 1)?.let { put(it, harder) }
+        }
+    }
+
+    /** @property leastEasier however well the easier levels go. */
+    private class Limits(val leastEasier: Double, val usualHarder: Double, val mostHarder: Double) {
+        companion object {
+            fun of(section: Section) = when (section) {
+                // One unknown word is easy to pick up.
+                Section.VOCABULARY, Section.COGNATES -> Limits(0.15, 0.05, 0.15)
+                // The commonest verbs are the most irregular, so knowing some of their forms says little about the others.
+                Section.VERBS -> Limits(0.3, 0.05, 0.1)
+                // One question can need several things not learned yet.
+                Section.GRAMMAR, Section.SENTENCES -> Limits(0.15, 0.02, 0.04)
+                Section.NOUNS, Section.PREPOSITIONS, Section.ADVERBS, Section.MIXED -> Limits(0.15, 0.05, 0.1)
+            }
+        }
+    }
+
+    private companion object {
+        /** Only the latest questions of a level count, because people improve. */
+        const val WINDOW = 20
+        /** Every level starts from this score, so a few answers cannot swing it. */
+        const val STARTING_SCORE = 0.75
+        const val STARTING_WEIGHT = 4.0
+
+        /** Goes in straight lines from point to point, and stays level beyond them. */
+        fun between(x: Double, a: Pair<Double, Double>, b: Pair<Double, Double>, c: Pair<Double, Double>): Double {
+            val (from, to) = if (x < b.first) a to b else b to c
+            val way = ((x - from.first) / (to.first - from.first)).coerceIn(0.0, 1.0)
+            return from.second + (to.second - from.second) * way
+        }
+    }
+}

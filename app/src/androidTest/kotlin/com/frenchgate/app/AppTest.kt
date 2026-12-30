@@ -464,7 +464,8 @@ class AppTest {
                 fun length() = conditional.fetchSemanticsNode().config[SemanticsProperties.Text].size
                 val short = length()
                 conditional.press()
-                assertTrue("all persons are listed", length() > short)
+                val hasOnePerson = says("pleuvoir") || says("falloir")
+                assertTrue("all persons are listed", hasOnePerson || length() > short)
                 picture("every-tense")
             }
             next()

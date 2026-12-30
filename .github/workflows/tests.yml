@@ -78,18 +78,50 @@ jobs:
     needs: [logic, app]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
+    # Holds the signing key, and only gives it to runs on main.
+    environment: release
     permissions:
       contents: write
     env:
       NOTES: core/src/main/resources/content/whats_new.md
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: |
+      - name: Look for a new version
+        id: new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           version=$(head -1 "$NOTES" | sed 's/^# *//')
           if gh release view "v$version" >/dev/null 2>&1; then echo "Version $version is out already."; exit 0; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.new.outputs.version
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build the app file
+        if: steps.new.outputs.version
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then echo "::error::The secret SIGNING_KEY is missing."; exit 1; fi
+          mkdir -p ~/.android
+          echo "$SIGNING_KEY" | base64 --decode > ~/.android/debug.keystore
+          unset SIGNING_KEY
+          ./gradlew :app:assembleRelease
+          rm ~/.android/debug.keystore
+          cp app/build/outputs/apk/release/app-release.apk French-Gate.apk
+          # Phones refuse an update signed with any other key.
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$signer" verify --print-certs French-Gate.apk | grep -q a529880768caa48460cfb27b2a26f181d3eeecd87fd8162072aea243d2accd1e
+      - name: Release
+        if: steps.new.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.new.outputs.version }}
+        run: |
           awk '/^# /{n++; next} n == 1' "$NOTES" > "$RUNNER_TEMP/notes.md"
-          gh release create "v$version" --target "$GITHUB_SHA" --title "French Gate $version" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" French-Gate.apk --target "$GITHUB_SHA" --title "French Gate $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
