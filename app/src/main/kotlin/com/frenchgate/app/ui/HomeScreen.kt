@@ -2,6 +2,7 @@ package com.frenchgate.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +51,7 @@ fun HomeScreen(model: AppModel, isServiceOn: Boolean, open: (Screen) -> Unit) = 
     LevelPicker(model)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Stat(model.progress.practised, "Practised", Modifier.weight(1f))
-        Stat(model.streak, "Day streak", Modifier.weight(1f))
+        Stat(model.streak, "Day streak", Modifier.weight(1f).testTag("practice")) { open(Screen.Practice) }
     }
     if (model.progress.practised > 0) ProgressPanel(model.progress)
     val weak = model.skills.skills(SkillScore.Standing.WEAK)
@@ -127,8 +128,13 @@ private fun ProgressPanel(progress: LearningProgress) {
 }
 
 @Composable
-private fun Stat(value: Int, label: String, modifier: Modifier) = Column(modifier.semantics(mergeDescendants = true) {}.panel(), Arrangement.spacedBy(2.dp)) {
-    Text("$value", style = Theme.readout, color = Theme.text)
+private fun Stat(value: Int, label: String, modifier: Modifier, open: (() -> Unit)? = null) = Column(
+    modifier.then(if (open == null) Modifier else Modifier.clickable(null, null, role = Role.Button, onClick = open)).semantics(mergeDescendants = true) {}.panel(), Arrangement.spacedBy(2.dp),
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("$value", Modifier.weight(1f), style = Theme.readout, color = Theme.text)
+        if (open != null) Icon(Icons.forward, Theme.action)
+    }
     Caption(label)
 }
 

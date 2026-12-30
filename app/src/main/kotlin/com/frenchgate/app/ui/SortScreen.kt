@@ -63,6 +63,7 @@ import com.frenchgate.core.KnownWordTest
 import com.frenchgate.core.Language
 import com.frenchgate.core.LearningWords
 import com.frenchgate.core.Level
+import com.frenchgate.core.PracticeActivity
 import com.frenchgate.core.SessionType
 import com.frenchgate.core.WordKind
 import com.frenchgate.core.WordList
@@ -110,13 +111,18 @@ private fun rememberSwipe(): Swipe {
     return remember(moves) { Swipe(scope, moves) }
 }
 
-/** Reads each new word aloud, and brings everything up to date at the end. */
+/** Reads each new word aloud, measures the time, and brings everything up to date at the end. */
 @Composable
 private fun ReadAloud(word: Entry?, model: AppModel, speaker: Speaker) {
-    LaunchedEffect(word?.id) { word?.let { if (model.readsAloud) speaker.say(it.answers(Language.FRENCH)[0], wasAsked = false) } }
+    LaunchedEffect(word?.id) {
+        model.keepTime()
+        word?.let { if (model.readsAloud) speaker.say(it.answers(Language.FRENCH)[0], wasAsked = false) }
+    }
     DisposableEffect(Unit) {
+        model.startTiming(PracticeActivity.SORTING)
         onDispose {
             speaker.stop()
+            model.stopSorting()
             model.refresh()
         }
     }

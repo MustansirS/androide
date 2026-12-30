@@ -62,6 +62,14 @@ import com.frenchgate.core.WordSorter
 import com.frenchgate.core.choices
 import com.frenchgate.core.facts
 import com.frenchgate.core.wordKind
+import com.frenchgate.core.AnswerRecord
+import com.frenchgate.core.PracticeActivity
+import com.frenchgate.core.PracticeTime
+import com.frenchgate.core.SECOND
+import com.frenchgate.core.Section
+import com.frenchgate.core.SessionType
+import com.frenchgate.core.Streak
+import java.time.LocalDate
 import java.io.File
 import java.util.UUID
 import kotlin.math.ceil
@@ -516,6 +524,65 @@ class AppTest {
         picture("skills")
         text("Practise my weak spots").performClick()
         answer()
+    }
+
+    @Test fun practiceTime() {
+        fun time() = tag("practice-time").fetchSemanticsNode().config[SemanticsProperties.Text].first().text
+        launch()
+        tag("practice").press()
+        assertEquals("0 min", time())
+        picture("practice-empty")
+        back()
+
+        // One question, and the time it took.
+        open("nouns")
+        start("Le or la?")
+        answer()
+        next()
+        text("Leave").performClick()
+        back()
+        tag("practice").press()
+        assertTrue(time(), time() in listOf("under 1 min", "1 min"))
+        rule.onAllNodesWithTag("day")[6].press()
+        tag("day-details").assertTextContains("100% right first time. Nouns", substring = true)
+        back()
+
+        // Two months of it.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            model.level = Level.B1
+            app.storage.value.progress.change { addSamplePractice() }
+        }
+        launch()
+        tag("practice").press()
+        val week = time()
+        picture("practice-1")
+        text("30 days").performClick()
+        assertNotEquals(week, time())
+        assertEquals(30, rule.onAllNodesWithTag("day").fetchSemanticsNodes().size)
+        picture("practice-2-month")
+        tag("levels-verbs").press()
+        tag("mix").performScrollTo().assertTextContains("Verbs: new questions are now ", substring = true)
+        picture("practice-3-levels")
+    }
+
+    private fun Progress.addSamplePractice() {
+        val now = System.currentTimeMillis()
+        val sections = Section.withContent
+        for (back in 0 until 60) {
+            if (back % 7 == 3) continue
+            val day = Streak.dayKey(LocalDate.now().minusDays(back.toLong()))
+            sections.forEachIndexed { index, section ->
+                if ((index + back) % 3 != 0 && section != Section.ADVERBS)
+                    add(PracticeTime(day, PracticeActivity(section), (70L - back) * (sections.size - index) * (3 + back % 4) * SECOND / 3, index % 2))
+            }
+            add(PracticeTime(day, PracticeActivity.SORTING, 50 * SECOND, 0))
+        }
+        sections.forEachIndexed { index, section ->
+            if (section != Section.ADVERBS) for (level in Catalog.levels.take(if (index < 2) 4 else 3))
+                Catalog.entries(SessionType(section = section), level).filter { Catalog.level(it.id) == level }.take(20).forEachIndexed { number, entry ->
+                    add(AnswerRecord(entry.id, now - number * 40_000 * SECOND, (number * 7 + index) % 20 < 21 - level.rank * 3 - index % 3))
+                }
+        }
     }
 
     @Test fun speakerNeverGivesTheAnswerAway() {
