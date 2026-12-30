@@ -10,7 +10,7 @@ It is the twin of the iPhone app, [pomme](https://github.com/MustansirS/pomme), 
 |:-:|:-:|:-:|:-:|:-:|:-:|
 | <img src="docs/medieval.jpg" width="160" alt="The Medieval theme"> | <img src="docs/cyberpunk.jpg" width="160" alt="The Cyberpunk theme"> | <img src="docs/greek-myths.jpg" width="160" alt="The Greek Myths theme"> | <img src="docs/eclipse.jpg" width="160" alt="The Eclipse theme"> | <img src="docs/transhumans.jpg" width="160" alt="The Transhumans theme"> | <img src="docs/cat-king.jpg" width="160" alt="The Cat King theme"> |
 
-**Contents:** [What it does](#what-it-does) · [Install it](#install-it) · [Set up blocking](#set-up-blocking) · [Get a French voice](#get-a-french-voice) · [How it decides what to ask](#how-it-decides-what-to-ask) · [How answers are checked](#how-answers-are-checked) · [Compared with the iPhone](#compared-with-the-iphone) · [Privacy](#privacy) · [Build it](#build-it) · [Project layout](#project-layout) · [Change things](#change-things) · [Tests](#tests) · [Limits](#limits) · [Credits and licences](#credits-and-licences)
+**Contents:** [What it does](#what-it-does) · [Install it](#install-it) · [Set up blocking](#set-up-blocking) · [Get a French voice](#get-a-french-voice) · [How it decides what to ask](#how-it-decides-what-to-ask) · [How answers are checked](#how-answers-are-checked) · [Compared with the iPhone](#compared-with-the-iphone) · [Privacy](#privacy) · [Build it](#build-it) · [Project layout](#project-layout) · [Change things](#change-things) · [Tests](#tests) · [Limits](#limits) · [Ideas for later](#ideas-for-later) · [Credits and licences](#credits-and-licences)
 
 ## What it does
 
@@ -135,7 +135,8 @@ For sentences, any correct wording should count. The app works out question form
 | French voice | Built in | From a speech app |
 | Widget | Lock Screen and Home Screen | Home screen, and lock screens that take widgets |
 | Fonts | Apple's | Free ones that look similar |
-| Expiry | Install again every 7 days | Never |
+| Speech recognition | Built in, on the phone only | Vosk, which comes with the app |
+| Expiry | After 7 days to a year, depending on how it was installed | Never |
 
 Progress is not shared between the two.
 
@@ -175,7 +176,7 @@ app/                  The app, in Kotlin with Jetpack Compose
   widget/                     The widget
   GateService.kt              The blocking
 tools/                Scripts for tests and icons
-PLAN.md               What is built, what is untested, and what differs from the iPhone
+docs/                 Pictures for this page
 ```
 
 Apart from Google's own Android libraries and Kotlin's JSON library, it uses [Vosk](https://alphacephei.com/vosk/) with its small French model to understand speech. These make up most of the app's 58 MB.
@@ -187,6 +188,9 @@ Apart from Google's own Android libraries and Kotlin's JSON library, it uses [Vo
 | Correct a word's topics or gender | Edit `content/words.tsv`: `French\|topic;topic\|gender\|singular of a plural`. Every new word needs a line, and the tests name any that is missing |
 | Add words | Add `french = english` lines to `content/vocabulary.txt`. Separate several right answers with ` / ` |
 | Correct a sentence, or accept more answers | Edit `content/more_answers.tsv`. Its first lines explain the format |
+| Change what follows a verb (*à*, *de* or nothing) | Edit `content/verb_links.tsv`. Its first lines explain the format |
+| Change the rules or questions of "De or du, à or au?" | Edit `content/article_rules.tsv`. Its first lines explain the format |
+| Change an example sentence | Edit `content/examples.tsv` |
 | Change which apps are blocked at first | `STANDARD` in `BlockedApp.kt`, and `gate_service.xml` |
 | Add a theme | A name and colours in `art/Theme.kt`, a scene and cast in `art/ThemePacks.kt`, and an icon in the manifest |
 | Make an app icon | `swift tools/icons.swift OUT_FOLDER PICTURE...` fits square pictures into Android's round icons |
@@ -203,7 +207,7 @@ tools/golden-on-phone.sh SERIAL...  # whether a phone decides the same as the Ma
 
 `adb devices` lists the serials. `tools/test.sh -p FOLDER SERIAL...` also saves pictures of the screens. On a phone, the tests put a test build over the app but leave its progress alone.
 
-The app has been tested in emulators with Android 10 and Android 17, with stand-ins for Instagram and YouTube. **It has not been tried yet on a real phone, on GrapheneOS, with the real apps or with a French voice.**
+The tests have been run in emulators with Android 10 and Android 17, with stand-ins for Instagram and YouTube. Real phones have only been tried by hand, and not every part of the app on them yet.
 
 ## Limits
 
@@ -213,12 +217,23 @@ The app has been tested in emulators with Android 10 and Android 17, with stand-
 - **Force stop** in Android's app settings switches the blocking off. The home screen then says so.
 - There is no export of your progress yet, B1 and above have few questions in some topics, and there is no C2.
 
+## Ideas for later
+
+- Your own word lists, and multiple choice as a way to answer
+- Export and import of your progress
+- Listening exercises, and "listen and repeat"
+- A hint when you are ready for the next level
+- More questions at B1 and above, and C2
+
 ## Credits and licences
 
 - Most sentences, and most questions in "De or du, à or au?", come from [Tatoeba](https://tatoeba.org), written and translated by its volunteers, under [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Some were given extra accepted answers.
 - The fonts are Libre Bodoni, Barlow Condensed, Marcellus and Jost, under the SIL Open Font License. The licences are in `app/src/main/assets/licences`.
 - Speech is understood by [Vosk](https://alphacephei.com/vosk/) and its model `vosk-model-small-fr-0.22`, under the Apache License 2.0. The licence is in `app/src/main/assets/licences`.
-- The pictures in Greek Myths were bought from the Etsy seller terrafique. **Keep this repository private** until that licence has been checked for sharing. The original files are not in it.
+- The pictures in Greek Myths are by the Etsy seller terrafique, bought and used with permission. They are not free to take from here: please buy your own copy from the seller.
 - The characters in Transhumans are drawn by [Pablo Stanley](https://www.transhumans.xyz), who gave them away under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The colours were added for this app.
 - The characters in Cat King are by Josef Sparrow ([facesfilledwithflies](https://www.deviantart.com/facesfilledwithflies)), used with his permission. They remain his, all rights reserved, so ask him before using them in anything else.
+- The rules in "De or du, à or au?" were checked against [Tex's French Grammar](https://www.laits.utexas.edu/tex/gr/det4.html), the [Académie française](https://www.dictionnaire-academie.fr/article/QDL064), the [OQLF](https://vitrinelinguistique.oqlf.gouv.qc.ca/23514/la-grammaire/les-determinants/determinants-indefinis/de-dans-une-phrase-negative) and [French Today](https://www.frenchtoday.com/?p=646). The explanations are our own.
 - The other drawings are drawn in code, and the remaining content was written for this app. Levels follow common CEFR practice but are a judgement.
+
+**The code has no open licence.** You are welcome to read it and learn from it, but please ask before you copy it or publish an app made from it. The material listed above keeps its own terms.
