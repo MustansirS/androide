@@ -16,6 +16,7 @@ import com.frenchgate.core.Exercise
 import com.frenchgate.core.KnownWordTest
 import com.frenchgate.core.LearningProgress
 import com.frenchgate.core.Level
+import com.frenchgate.core.LevelReport
 import com.frenchgate.core.ReviewRecord
 import com.frenchgate.core.Section
 import com.frenchgate.core.Session
@@ -91,6 +92,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         private set
     var skills by mutableStateOf(SkillReport())
         private set
+    private var levels = LevelReport()
     var sessionTypes by mutableStateOf(saved.sessionTypes())
         private set
     private var chosenUnlockType by mutableStateOf(settings.getString(UNLOCK_TYPE, null))
@@ -207,7 +209,9 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         val (known, practised) = records.entries.partition { marks[it.key]?.isKnown == true }
         progress = LearningProgress(practised.map { it.value }, now).plusKnown(known.size)
         updateWidget()
-        skills = SkillReport(saved.recentAnswers())
+        val answers = saved.recentAnswers()
+        skills = SkillReport(answers)
+        levels = LevelReport(answers)
         streak = Streak.length(saved.studyDays(), now)
     }
 
@@ -340,7 +344,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         if (!canResume(type)) {
             val entries = if (type.testsKnownWords) KnownWordTest.entries(type, marks, Random)
                 else if (type.practisesLearningWords) LearningWords.entries(type, marks, records, Random)
-                else EntrySelector.select(type.wordCount, Catalog.entries(type, level, looksAhead = true), records, skills, type.focus, marks, level, clock(), Random)
+                else EntrySelector.select(type.wordCount, Catalog.entries(type, level, looksAhead = true), records, skills, type.focus, marks, level, levels, clock(), Random)
             if (entries.isEmpty()) {
                 errorMessage = if (type.testsKnownWords) "None of the words you know are of this kind." else "This exercise has no questions at level $level. Edit it to include more."
                 return

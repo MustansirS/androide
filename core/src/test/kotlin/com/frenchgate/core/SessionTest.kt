@@ -39,22 +39,24 @@ class SelectionTest {
     private fun pickAt(level: Level, entries: List<Entry>) = EntrySelector.select(10, entries, emptyMap(), level = level, now = NOW, random = Random)
 
     @Test fun newMaterialIsAMixOfLevels() {
+        var harder = 0
         for (section in Section.withContent) {
             val verbs = if (section == Section.VERBS) VerbOptions(practice = setOf(VerbOptions.Practice.CONJUGATIONS)) else VerbOptions()
             val pool = Catalog.entries(SessionType(section = section, verbs = verbs), Level.B1, looksAhead = true)
             val sessions = List(30) { pickAt(Level.B1, pool).map(EntrySelector::difficulty) }
             assertTrue(sessions.all { picked -> picked.count { it > Level.B1 } <= 1 }, "at most one in ten is harder")
             val counts = sessions.flatten().groupingBy { it }.eachCount()
-            assertTrue(counts.getValue(Level.B1) in 100..200, "$section: $counts")
-            assertTrue(counts.getValue(Level.A1) > 30 && counts.getValue(Level.A2) > 30, "$section: $counts")
-            assertTrue(Level.B2 in counts, "$section: $counts")
+            assertTrue(counts.getValue(Level.B1) in 90..200, "$section: $counts")
+            assertTrue(counts.getValue(Level.A1) > 15 && counts.getValue(Level.A2) > 35, "$section: $counts")
+            harder += counts[Level.B2] ?: 0
         }
+        assertTrue(harder > 20, "$harder")
     }
 
     @Test fun theMostUsefulVerbsComeUpOften() {
         val pool = Catalog.entries(SessionType(section = Section.VERBS, verbs = VerbOptions(practice = setOf(VerbOptions.Practice.CONJUGATIONS))), Level.B1, looksAhead = true)
         val verbs = List(30) { pickAt(Level.B1, pool) }.flatten().map { VerbCatalog.verb(it.id)!!.infinitive }
-        assertTrue(verbs.count { it in setOf("être", "avoir", "aller", "faire") } > 15)
+        assertTrue(verbs.count { it in setOf("être", "avoir", "aller", "faire") } in 20..75, "about one in seven")
         // Harder verbs come in the tenses of the user's own level.
         assertTrue(pool.all { entry -> Tense.entries.first { it.key == entry.id.split("/")[2] }.level <= Level.B1 })
     }

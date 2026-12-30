@@ -96,7 +96,7 @@ class SkillTest {
         var returned = 0
         for (round in 0 until 8) {
             val now = NOW + round * 20 * MINUTE
-            val session = EntrySelector.select(10, entries, records, SkillReport(answers), now = now, random = Random)
+            val session = EntrySelector.select(10, entries, records, SkillReport(answers), level = Level.A2, levels = LevelReport(answers), now = now, random = Random)
             shares += session.count(::isHard)
             returned += session.count { it.id in missed }
             for (entry in session) {

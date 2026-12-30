@@ -18,7 +18,7 @@ It is the twin of the iPhone app, [pomme](https://github.com/MustansirS/pomme), 
 
 ### Nine sections, five levels
 
-One switch on the home screen sets the level for the whole app, from A1 to C1. Questions are a mix: about half at your level, most of the rest from the levels below, and now and then one from the level above. This is how many there are at each level, counting the easier ones:
+One switch on the home screen sets the level for the whole app, from A1 to C1. Questions are a mix around it that adapts to your answers: about half at your level at first, most of the rest from the levels below, and now and then one from the level above. This is how many there are at each level, counting the easier ones:
 
 | Section | What you practise | A1 | A2 | B1 | B2 | C1 |
 |---|---|--:|--:|--:|--:|--:|
@@ -65,14 +65,15 @@ Each section comes with ready-made exercises, and you can change, delete or add 
 
 You need Android 10 or later.
 
-1. [Build the app](#build-it), which makes `app/build/outputs/apk/release/app-release.apk`.
-2. Copy that file to the phone, for example with a USB cable.
-3. Tap it in the phone's Files app, and allow installing from there when asked.
+1. On the phone, download [French-Gate.apk](https://github.com/MustansirS/androide/releases/latest/download/French-Gate.apk). It is always the latest version.
+2. Tap it, and allow installing from there when asked.
+
+You can also [build the app](#build-it) yourself, which makes `app/build/outputs/apk/release/app-release.apk`.
 
 The app never expires. To update it, install the new file over the old one, and your progress stays.
 
 > [!IMPORTANT]
-> Updates only install if they are signed with the same key. That key is `~/.android/debug.keystore` on the Mac that built the app, and it is not in this repository, so keep a copy. Without it you have to remove the app first, which deletes your progress.
+> Updates only install if they are signed with the same key. For the downloads, that is `~/.android/debug.keystore` on the Mac of the owner, with a copy in the secret `SIGNING_KEY` on GitHub. An app you build yourself has your own key, so to change between the two you have to remove the app first, which deletes your progress.
 
 ## Set up blocking
 
@@ -110,7 +111,7 @@ Any other speech app with a French voice should work too.
 
 ## How it decides what to ask
 
-- **New material** is about half from your own level. Most of the rest comes from the levels below, and at most one question in ten from the level above. *Être*, *avoir*, *aller* and *faire* come up more often than other verbs.
+- **New material** is a mix of levels that follows your answers, in each section separately. At first, about half comes from your own level, 45% from the levels below (mostly the nearest one) and 5% from the level above. When the easier questions go well, they shrink to about 15% (30% for verbs) and harder ones grow to at most 15% for vocabulary and 4% for grammar and sentences. When they go badly, they grow to 60% or more, and harder ones stop. Only your first answer to a question counts, and only the last 20 questions of each level. About one new conjugation in seven is of *être*, *avoir*, *aller* or *faire*.
 - **Reviews** come back after a day, then less and less often. Something counts as *learned* once you have got it right three times over at least four days, or for a single word, as soon as you get it right on the first try.
 - **Skills** such as "Imparfait" or "Nouns: Gender" get a score in which recent answers count more. They are shared: missing the imparfait in Verbs also brings up sentences that use it.
 - **Lean towards**, in the exercise editor, sets the mix: balanced, weak spots, new material or reviews.
@@ -217,7 +218,7 @@ The tests have been run in emulators with Android 10 and Android 17, with stand-
 
 The number says how much changed: **1.1.1** only repairs something, **1.2.0** adds something, and **2.0.0** is a very big change. The two apps are numbered separately.
 
-To make a new version, add it at the top of `core/src/main/resources/content/whats_new.md`, with a few lines on what changed, written for the people who use the app. The build takes its number from there. Once it is merged and all tests have passed, GitHub makes a release with the same notes. The app file isn't in it, because it has to be signed on the Mac.
+To make a new version, add it at the top of `core/src/main/resources/content/whats_new.md`, with a few lines on what changed, written for the people who use the app. The build takes its number from there. Once it is merged and all tests have passed, GitHub makes a release with the same notes and the app file, `French-Gate.apk`.
 
 After an update, the app shows these notes once, with those of any version that was skipped. They can be read again in Settings.
 

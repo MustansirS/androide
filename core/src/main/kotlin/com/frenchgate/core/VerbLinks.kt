@@ -82,6 +82,9 @@ class VerbLinks internal constructor(val infinitive: String, val uses: List<Use>
         internal fun entries(kinds: Set<Verb.Kind>, level: Level): List<Entry> =
             parsed.second.filter { it.entry.level!! <= level && it.verb.belongs(kinds) }.map { it.entry }
 
+        internal fun level(exerciseID: String): Level? = levels[exerciseID]
+        private val levels by lazy { parsed.second.associate { it.entry.id to it.entry.level!! } }
+
         /** "Avoir besoin" goes with "avoir". Verbs that the app doesn't conjugate are sorted by their ending. */
         private fun plainVerb(infinitive: String): Verb {
             val words = infinitive.split(' ')

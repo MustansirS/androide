@@ -12,11 +12,13 @@ object EntrySelector {
      * Words the user marked as known stay out, except for one check question now and then,
      * or when nothing else is left. Words they said they don't know get up to half of what reviews and weak skills leave.
      * The chosen entries come back in random order. A small pool gives a shorter session.
-     * @param level the user's own. New material is a mix around it, and at most one question in ten is above it.
+     * @param level the user's own. New material is a mix around it.
+     * @param levels how well each level goes, which decides the mix. It also limits what is above the user's level, reviews included.
      */
     fun select(
         count: Int, entries: List<Entry>, records: Map<String, ReviewRecord>, skills: SkillReport = SkillReport(),
-        focus: SessionType.Focus = SessionType.Focus.BALANCED, marks: Map<String, WordMark> = emptyMap(), level: Level = Level.C2, now: Long, random: Random,
+        focus: SessionType.Focus = SessionType.Focus.BALANCED, marks: Map<String, WordMark> = emptyMap(), level: Level = Level.C2,
+        levels: LevelReport = LevelReport(), now: Long, random: Random,
     ): List<Entry> {
         val everything = entries.distinctBy { it.id }
         val (marked, pool) = everything.partition { marks[it.id]?.isKnown == true }
@@ -30,18 +32,19 @@ object EntrySelector {
 
         // Weak skills take turns, weakest first. Fresh examples come before ones already seen.
         val weak = roundRobin(skills.skills(SkillScore.Standing.WEAK).map { (skill) ->
-            inOrder(unseen.filter { skill in it.skills }, level, random) + early.filter { skill in it.skills }
+            inOrder(unseen.filter { skill in it.skills }, level, levels, random) + early.filter { skill in it.skills }
         })
         // What is already strong can wait: its reviews keep it alive.
         val (strong, other) = unseen.partition { entry -> entry.skills.firstOrNull()?.let { skills.standing(it) == SkillScore.Standing.STRONG } ?: false }
-        val new = inOrder(other, level, random) + inOrder(strong, level, random)
+        val new = inOrder(other, level, levels, random) + inOrder(strong, level, levels, random)
 
         // What the user said they don't know, the longest waiting first.
         val asked = unseen.filter { it.id in marks }.sortedBy { marks.getValue(it.id).date }
 
         val chosen = mutableListOf<Entry>()
         val taken = mutableSetOf<String>()
-        var harder = (count + 9) / 10
+        val above = Level.entries.getOrNull(level.ordinal + 1)
+        var harder = ceil(count * (pool.map { it.section }.distinct().maxOfOrNull { levels.shares(it, level)[above] ?: 0.0 } ?: 0.0)).toInt()
         fun take(limit: Int, source: List<Entry>) {
             var left = minOf(limit, count - chosen.size)
             for (entry in source) {
@@ -78,19 +81,26 @@ object EntrySelector {
      * A mix of levels, taking turns between sections and strands,
      * so 5,000 conjugations cannot crowd out 80 participles.
      */
-    private fun inOrder(entries: List<Entry>, level: Level, random: Random): List<Entry> =
+    private fun inOrder(entries: List<Entry>, level: Level, report: LevelReport, random: Random): List<Entry> =
         takeTurns(entries.groupBy { it.section }.values.map { section ->
-            val levels = section.groupBy { if (it.level == null) level else difficulty(it) }.toSortedMap().mapValues { (_, part) ->
-                takeTurns(part.groupBy { it.strand }.values.map { shuffled(it, random) }, random)
+            val shares = report.shares(section.first().section, level)
+            // The essential verbs have a share of their own, because every level brings new tenses of them.
+            val (essential, other) = section.partition(VerbCatalog::isEssential)
+            val parts = other.groupBy { if (it.level == null) level else difficulty(it) }.toSortedMap().map { (level, part) ->
+                // A level with no share still comes last, for when nothing else is left.
+                maxOf(shares[level] ?: 0.0, 1e-9) to inTurns(part, random)
             }
-            mixed(levels, level, random)
+            if (parts.isEmpty()) inTurns(essential, random)
+            else mixed(if (essential.isEmpty()) parts else parts + (parts.sumOf { it.first } * VerbCatalog.ESSENTIAL_SHARE to inTurns(essential, random)), random)
         }, random)
 
-    /** About half from the user's own level and one in twenty from above it. The levels below share the rest. */
-    private fun mixed(levels: Map<Level, List<Entry>>, own: Level, random: Random): List<Entry> {
+    /** In random order, but with every strand in turn. */
+    private fun inTurns(entries: List<Entry>, random: Random) = takeTurns(entries.groupBy { it.strand }.values.map { shuffled(it, random) }, random)
+
+    /** Draws each next one from a part picked by its share. */
+    private fun mixed(parts: List<Pair<Double, List<Entry>>>, random: Random): List<Entry> {
         class Part(val weight: Double, val entries: Iterator<Entry>)
-        val below = maxOf(levels.keys.count { it < own }, 1)
-        val left = levels.map { (level, entries) -> Part(if (level == own) 0.5 else if (level > own) 0.05 else 0.45 / below, entries.iterator()) }.toMutableList()
+        val left = parts.map { (share, entries) -> Part(share, entries.iterator()) }.toMutableList()
         return buildList {
             while (left.isNotEmpty()) {
                 var place = random.nextDouble() * left.sumOf { it.weight }

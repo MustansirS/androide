@@ -97,12 +97,16 @@ object VerbCatalog {
         }
     }
 
-    /** Asked more often than other verbs, because so much else is built on them. */
+    /** Asked more often than other verbs at every level, because so much else is built on them. */
     private val essential = setOf("être", "avoir", "aller", "faire")
+    /** Next to 1 for all other verbs, so about one new question in seven. */
+    internal const val ESSENTIAL_SHARE = 0.17
+    internal fun isEssential(entry: Entry) = "/link/" !in entry.id && verb(entry.id)?.infinitive in essential
+
     private val common = setOf("pouvoir", "vouloir", "devoir", "savoir", "venir", "prendre", "dire", "voir", "mettre")
 
     /** How much likelier a new question about this verb is than one about any other verb of its level. */
-    internal fun weight(verb: Verb) = if (verb.infinitive in essential) 16.0 else if (verb.infinitive in common) 4.0 else 1.0
+    internal fun weight(verb: Verb) = if (verb.infinitive in common) 4.0 else 1.0
 
     /**
      * @param level decides which tenses there are.
