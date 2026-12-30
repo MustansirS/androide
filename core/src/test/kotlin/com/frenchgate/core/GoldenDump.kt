@@ -4,7 +4,7 @@ import java.util.Locale
 
 /**
  * Writes out everything the app knows and decides, in the same words as the iPhone app does,
- * so that the two can be compared line by line. See PLAN.md.
+ * so that the two can be compared line by line.
  */
 object GoldenDump {
     fun write(line: (String) -> Unit) {
