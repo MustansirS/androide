@@ -12,7 +12,8 @@ export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$sdk/avdmanager" create avd --force -n tests -k "$image"
 printf '%s\n' hw.ramSize=4096 hw.cpu.ncore=4 hw.lcd.width=1080 hw.lcd.height=2400 hw.lcd.density=420 disk.dataPartition.size=4G >> "$ANDROID_AVD_HOME/tests.avd/config.ini"
-nohup "$ANDROID_HOME/emulator/emulator" -avd tests -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${GPU:-swangle} > "${RUNNER_TEMP:-/tmp}/emulator.log" 2>&1 &
+# With the "swiftshader" graphics, the emulator stops halfway through the tests on Android 16.
+nohup "$ANDROID_HOME/emulator/emulator" -avd tests -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle > "${RUNNER_TEMP:-/tmp}/emulator.log" 2>&1 &
 adb="$ANDROID_HOME/platform-tools/adb -s emulator-5554"
 for _ in $(seq 150); do
     if [ "$($adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then
