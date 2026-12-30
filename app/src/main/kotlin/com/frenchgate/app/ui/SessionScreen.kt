@@ -168,6 +168,7 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
         if (model.session?.current == null) model.closeSession() else {
             answered = null
             typed = ""
+            model.continueSession()
             readQuestion()
         }
     }
@@ -217,6 +218,7 @@ fun SessionScreen(model: AppModel, speaker: Speaker) {
                 LaunchedEffect(Unit) { focus.requestFocus() }
                 BasicTextField(
                     typed, { text ->
+                        model.keepTime()
                         // A keyboard without a "done" key sends a new line instead.
                         if ("\n" in text) check(text.replace("\n", "")) else typed = text
                     },

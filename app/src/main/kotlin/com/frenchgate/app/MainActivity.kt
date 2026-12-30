@@ -37,6 +37,7 @@ import com.frenchgate.app.ui.FinishedScreen
 import com.frenchgate.app.ui.HomeScreen
 import com.frenchgate.app.ui.KnownWordsScreen
 import com.frenchgate.app.ui.LearningWordsScreen
+import com.frenchgate.app.ui.PracticeScreen
 import com.frenchgate.app.ui.RecallScreen
 import com.frenchgate.app.ui.Motion
 import com.frenchgate.app.ui.OwnAnswersScreen
@@ -147,6 +148,7 @@ private fun Root(app: App, isServiceOn: Boolean) {
                         Screen.Themes -> ThemesScreen(model, back)
                         Screen.OwnAnswers -> OwnAnswersScreen(model, back)
                         Screen.Skills -> SkillsScreen(model, back)
+                        Screen.Practice -> PracticeScreen(model, back)
                         Screen.Sort -> SortScreen(model, speaker, open, back)
                         Screen.KnownWords -> KnownWordsScreen(model, open, back)
                         Screen.ArticleGuide -> ArticleGuideScreen(back)

@@ -15,6 +15,7 @@ sealed interface Screen {
     @Serializable data object Themes : Screen
     @Serializable data object OwnAnswers : Screen
     @Serializable data object Skills : Screen
+    @Serializable data object Practice : Screen
     @Serializable data object Sort : Screen
     @Serializable data object KnownWords : Screen
     @Serializable data class Learning(val level: Level?) : Screen

@@ -1,6 +1,7 @@
 package com.frenchgate.core
 
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * How well questions of each level go the first time they are asked, and so how much of each level to ask next.
@@ -8,17 +9,28 @@ import kotlin.math.pow
  */
 class LevelReport(answers: List<AnswerRecord> = emptyList()) {
     /** Later answers to the same question say how well it was remembered, not how hard its level is. */
-    private val scores: Map<Pair<Section, Level>, Double> = answers.sortedBy { it.date }.distinctBy { it.exerciseID }.mapNotNull { answer ->
+    private val latest: Map<Pair<Section, Level>, List<Boolean>> = answers.sortedBy { it.date }.distinctBy { it.exerciseID }.mapNotNull { answer ->
         val section = Catalog.section(answer.exerciseID) ?: return@mapNotNull null
         val level = Catalog.level(answer.exerciseID) ?: return@mapNotNull null
         (section to level) to answer.correct
-    }.groupBy({ it.first }, { it.second }).mapValues { (_, all) ->
-        val latest = all.takeLast(WINDOW)
-        (latest.count { it } + STARTING_SCORE * STARTING_WEIGHT) / (latest.size + STARTING_WEIGHT)
-    }
+    }.groupBy({ it.first }, { it.second }).mapValues { (_, all) -> all.takeLast(WINDOW) }
 
     /** From 0 to 1. */
-    internal fun score(section: Section, level: Level) = scores[section to level] ?: STARTING_SCORE
+    internal fun score(section: Section, level: Level): Double {
+        val results = latest[section to level] ?: emptyList()
+        return (results.count { it } + STARTING_SCORE * STARTING_WEIGHT) / (results.size + STARTING_WEIGHT)
+    }
+
+    /** How many in 100 were right, for showing to the user. `null` after too few answers. */
+    fun percentRight(section: Section, level: Level): Int? =
+        latest[section to level]?.takeIf { it.size >= 5 }?.let { results -> (results.count { it } * 100.0 / results.size).roundToInt() }
+
+    /** "15% A1, 30% A2, 50% B1, 5% B2" */
+    fun mix(section: Section, own: Level): String {
+        val shares = shares(section, own).filterKeys { it <= Catalog.levels.last() }
+        val all = shares.values.sum()
+        return shares.entries.map { (level, share) -> level to (share / all * 100).roundToInt() }.filter { it.second > 0 }.joinToString { (level, percent) -> "$percent% $level" }
+    }
 
     /**
      * The share of new questions for each level up to the one above `own`. They add up to 1.

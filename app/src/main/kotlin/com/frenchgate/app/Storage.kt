@@ -10,6 +10,8 @@ import com.frenchgate.core.AnswerRecord
 import com.frenchgate.core.Exercise
 import com.frenchgate.core.FileGate
 import com.frenchgate.core.Language
+import com.frenchgate.core.PracticeActivity
+import com.frenchgate.core.PracticeTime
 import com.frenchgate.core.ReviewRecord
 import com.frenchgate.core.SessionType
 import com.frenchgate.core.Starters
@@ -62,7 +64,7 @@ class Storage(context: Context, name: String = "FrenchGate") {
 }
 
 /** The database. If it can't be opened the app stops, which is safer than starting empty over saved progress. */
-class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.path, null, 2, { throw IllegalStateException("The saved progress is damaged") }) {
+class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.path, null, 3, { throw IllegalStateException("The saved progress is damaged") }) {
     override fun onCreate(db: SQLiteDatabase) {
         for (table in listOf(
             "review (id TEXT PRIMARY KEY, step INTEGER NOT NULL, due INTEGER NOT NULL, last_seen INTEGER NOT NULL)",
@@ -74,6 +76,7 @@ class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.pa
             "study_day (day TEXT PRIMARY KEY)",
             // Settings are JSON, so new options can be added without changing the database.
             "session_type (id TEXT PRIMARY KEY, position INTEGER NOT NULL, settings TEXT NOT NULL)",
+            PRACTICE,
         )) db.execSQL("CREATE TABLE $table")
         db.execSQL("CREATE INDEX answer_by_date ON answer (date)")
     }
@@ -81,6 +84,7 @@ class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.pa
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Marks saved before version 2 were all made by the user, as the default says.
         if (oldVersion < 2) db.execSQL("ALTER TABLE mark ADD COLUMN from_practice INTEGER NOT NULL DEFAULT 0")
+        if (oldVersion < 3) db.execSQL("CREATE TABLE $PRACTICE")
     }
 
     /** Saves everything `work` does, or none of it if something fails. */
@@ -151,6 +155,17 @@ class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.pa
         put("study_day", "day" to day)
     }
 
+    fun practice(): List<PracticeTime> = read("SELECT day, activity, time, exercises FROM practice") {
+        PracticeActivity.named(getString(1))?.let { PracticeTime(getString(0), it, getLong(2), getInt(3)) }
+    }.filterNotNull()
+
+    /** Adds to what that day already has. */
+    fun add(practice: PracticeTime) {
+        writableDatabase.execSQL("INSERT OR IGNORE INTO practice VALUES (?, ?, 0, 0)", arrayOf(practice.day, practice.activity.key))
+        writableDatabase.execSQL("UPDATE practice SET time = time + ?, exercises = exercises + ? WHERE day = ? AND activity = ?",
+            arrayOf<Any>(practice.time, practice.exercises, practice.day, practice.activity.key))
+    }
+
     /** One that can't be read is left out, but stays saved. */
     fun sessionTypes(): List<SessionType> =
         read("SELECT settings FROM session_type ORDER BY position") { runCatching { json.decodeFromString<SessionType>(getString(0)) }.getOrNull() }.filterNotNull()
@@ -164,5 +179,10 @@ class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.pa
 
     fun deleteType(id: String) {
         writableDatabase.delete("session_type", "id = ?", arrayOf(id))
+    }
+
+    private companion object {
+        /** The time spent on each activity on each day. */
+        const val PRACTICE = "practice (day TEXT NOT NULL, activity TEXT NOT NULL, time INTEGER NOT NULL, exercises INTEGER NOT NULL, PRIMARY KEY (day, activity))"
     }
 }

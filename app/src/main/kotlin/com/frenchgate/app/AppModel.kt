@@ -17,6 +17,10 @@ import com.frenchgate.core.KnownWordTest
 import com.frenchgate.core.LearningProgress
 import com.frenchgate.core.Level
 import com.frenchgate.core.LevelReport
+import com.frenchgate.core.PracticeActivity
+import com.frenchgate.core.PracticeClock
+import com.frenchgate.core.PracticeReport
+import com.frenchgate.core.PracticeTime
 import com.frenchgate.core.ReviewRecord
 import com.frenchgate.core.Section
 import com.frenchgate.core.Session
@@ -92,7 +96,15 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         private set
     var skills by mutableStateOf(SkillReport())
         private set
-    private var levels = LevelReport()
+    /** How each level goes, which decides the mix of levels. */
+    var levels by mutableStateOf(LevelReport())
+        private set
+    private val practiceClock = PracticeClock()
+    /** What the time counts for now. Kept while the app is in the background. */
+    private var timedActivity: PracticeActivity? = null
+    /** Measured but not saved yet. */
+    private var unsavedTime = 0L
+    private val timedSince = settings.getLong(TIMED_SINCE, 0).takeIf { it > 0 } ?: clock().also { settings.edit().putLong(TIMED_SINCE, it).apply() }
     var sessionTypes by mutableStateOf(saved.sessionTypes())
         private set
     private var chosenUnlockType by mutableStateOf(settings.getString(UNLOCK_TYPE, null))
@@ -353,6 +365,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
             saveSession()
         }
         isInSession = true
+        timeCurrentQuestion()
     }
 
     /** Where a blocked app sends the user. Carries on with a session that already earns time. */
@@ -364,6 +377,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         if (current != null && current.type.unlocksApps && !current.isFinished && (isInSession || current.canResume(now))) {
             summary = null
             isInSession = true
+            timeCurrentQuestion()
         } else {
             unlockType?.let(::startSession) ?: run { errorMessage = "None of your exercises unlock your apps. Edit one and turn on unlocking." }
         }
@@ -387,6 +401,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
             setMark(exercise.id, mark)
             row = add(AnswerRecord(exercise.id, now, verdict.isCorrect))
         }
+        keepTime()
         lastMiss = if (verdict.isCorrect) null else Miss(exercise, answer, isFirstTry, earlier, row)
         advance(next)
         return verdict
@@ -424,14 +439,19 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         if (next.isFinished) finishSession()
     }
 
+    /** Called once the user has read the feedback, and moves on to the next question. */
+    fun continueSession() = timeCurrentQuestion()
+
     /** Called once the user has read the feedback on the last answer. */
     fun closeSession() {
+        stopTiming()
         if (session?.isFinished == true) finishSession() // Saving the unlock failed; try again.
         if (summary != null) isInSession = false
     }
 
     /** Leaving early earns nothing, but the session can be resumed for 10 minutes. */
     fun leaveSession() {
+        stopTiming()
         isInSession = false
         session = session?.left(clock())
         saveSession()
@@ -440,13 +460,19 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
 
     fun wentToBackground() {
         updateWidget()
+        unsavedTime += practiceClock.stop(clock())
+        saveTime()
         if (!isInSession || session?.isFinished != false) return
         session = session?.left(clock())
         saveSession()
     }
 
     fun returnedToFront() {
-        if (isInSession && session?.let { !it.isFinished && !it.canResume(clock()) } == true) isInSession = false
+        if (isInSession && session?.let { !it.isFinished && !it.canResume(clock()) } == true) {
+            isInSession = false
+            timedActivity = null
+        }
+        if (timedActivity != null) practiceClock.start(clock())
         refresh()
     }
 
@@ -462,7 +488,10 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
             }
             updateTimeUpNotice()
         }
-        save { addStudyDay(Streak.dayKey(now)) }
+        save {
+            addStudyDay(Streak.dayKey(now))
+            add(PracticeTime(Streak.dayKey(now), PracticeActivity(finished.type.section), 0, 1))
+        }
         summary = Summary(finished.firstTryCorrect, finished.total, finished.missed, finished.type.section, if (earnsTime) finished.type.unlockMinutes else null, finished.type.testsKnownWords,
             finished.answeredIDs - finished.missed.map { it.id }.toSet(), sentBy)
         discardSession()
@@ -471,6 +500,45 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
 
     fun closeSummary() {
         summary = null
+    }
+
+    // Practice time
+
+    /** Everything the page with the statistics shows. */
+    fun practiceReport() = PracticeReport(saved.practice(), saved.recentAnswers(), timedSince)
+
+    fun startTiming(activity: PracticeActivity) {
+        stopTiming()
+        timedActivity = activity
+        practiceClock.start(clock())
+    }
+
+    /** Call at any sign that the user is busy, such as a letter typed. */
+    fun keepTime() {
+        unsavedTime += practiceClock.touch(clock())
+    }
+
+    /** An exercise may already have begun when the sorting screen goes away. */
+    fun stopSorting() {
+        if (timedActivity == PracticeActivity.SORTING) stopTiming()
+    }
+
+    private fun stopTiming() {
+        unsavedTime += practiceClock.stop(clock())
+        saveTime()
+        timedActivity = null
+    }
+
+    private fun timeCurrentQuestion() {
+        val current = session ?: return
+        val exercise = current.current ?: return
+        startTiming(PracticeActivity(Catalog.section(exercise.id) ?: current.type.section))
+    }
+
+    private fun saveTime() {
+        val time = unsavedTime
+        unsavedTime = 0
+        timedActivity?.let { if (time > 0) save { add(PracticeTime(Streak.dayKey(clock()), it, time, 0)) } }
     }
 
     // Saving
@@ -509,5 +577,6 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         private const val ORDER = "knownWordsOrder"
         private const val GROUPING = "knownWordsGrouping"
         private const val UNLOCK_TYPE = "unlockSessionType"
+        private const val TIMED_SINCE = "timedSince"
     }
 }
