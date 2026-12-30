@@ -17,6 +17,8 @@ android {
         versionName = "1.0"
         // The speech library is large, and these two cover all phones.
         ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        // GitHub's emulators are not phones, so their test build needs one more: -Px86
+        if (providers.gradleProperty("x86").isPresent) ndk.abiFilters += "x86_64"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
