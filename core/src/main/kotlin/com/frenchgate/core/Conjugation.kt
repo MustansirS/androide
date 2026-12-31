@@ -141,7 +141,7 @@ class Verb internal constructor(val infinitive: String, val english: List<String
     }
 
     internal companion object {
-        private fun agreements(m: String, pronoun: Pronoun): List<String> {
+        fun agreements(m: String, pronoun: Pronoun): List<String> {
             val f = m + "e"
             val ms = if (m.endsWith("s")) m else m + "s"
             val fs = f + "s"

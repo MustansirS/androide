@@ -111,8 +111,7 @@ private data class Answered(
     val comparison = if (!exercise.isSentence || typed.isEmpty() || isOwnAnswer || verdict is Verdict.Correct && verdict.slips.isEmpty()) null
         else AnswerDiff.compare(typed, matched, exercise.answerLanguage).takeIf { result -> result.answer.count { !it.isDifferent } * 3 >= result.answer.size }
 
-    /** A missed word already shows all its meanings. */
-    val alternatives = if (exercise.isSentence || verdict.isCorrect) exercise.alternatives(matched) else emptyList()
+    val alternatives = exercise.alternatives(matched, verdict.isCorrect)
 }
 
 @Composable

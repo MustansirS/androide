@@ -48,6 +48,27 @@ object VerbCatalog {
         return if (parts.size >= 3 && parts[0] == "verb") byInfinitive[parts[1]] else null
     }
 
+    /** Forms that differ from `matched` only in their last word: "je suis allée" for "je suis allé", or "je paye" for "je paie". */
+    internal fun otherForms(matched: String, exercise: Exercise): List<Alternative> {
+        val verb = verb(exercise.id) ?: return emptyList()
+        val pronoun = Pronoun.entries.firstOrNull { it.text == exercise.id.substringAfterLast('/') } ?: return emptyList()
+        fun split(text: String) = text.lastIndexOf(' ').let { text.take(it + 1) to text.drop(it + 1) }
+        val (start, last) = split(matched)
+        val forms = Verb.agreements(verb.forms.pastParticiple, pronoun)
+        val labels = when (pronoun) {
+            Pronoun.JE -> listOf("if you are a man", "if you are a woman")
+            Pronoun.TU -> listOf("to a man", "to a woman")
+            Pronoun.NOUS -> listOf("if there is a man among you", "if you are all women")
+            Pronoun.VOUS -> listOf("to a man", "to a woman", "to several people", "to several women")
+            Pronoun.ON -> listOf(null, null, "when on means we", "when on means we, all women")
+            Pronoun.IL, Pronoun.ELLE, Pronoun.ILS, Pronoun.ELLES -> listOf(null)
+        }
+        val agrees = verb.usesEtre && last in forms
+        return exercise.accepted.map(::split).filter { it.first == start && it.second != last && !last.endsWith("'" + it.second) }
+            .map { (_, other) -> Alternative(start + other, if (agrees) labels.getOrNull(forms.indexOf(other)) else null) }
+            .filter { !agrees || it.label != null }
+    }
+
     /** How many verbs these options draw on. */
     fun verbCount(options: VerbOptions, level: Level) = verbs.count { it.level <= level && it.belongs(options.kinds) }
 

@@ -47,7 +47,7 @@ internal object SentenceVariants {
             val moved = mutableListOf(weToOn(tokens), swapThat(tokens))
             if (saysWe) moved += onToWe(tokens)
             if (person == null) { moved += tuToVous(tokens); moved += vousToTu(tokens) }
-            moved += otherAgreements(tokens) + timeMoves(tokens) + swapTag(tokens)
+            moved += otherAgreements(tokens, saysWe) + timeMoves(tokens) + swapTag(tokens)
             if (saysWill) { moved += goingToWill(tokens); moved += willToGoing(tokens) }
             for (other in moved) if (other != null) add(other.text, style)
         }
@@ -455,32 +455,39 @@ internal object SentenceVariants {
     private val between = setOf("très", "si", "trop", "pas", "vraiment", "un", "peu", "bien", "toujours", "plus", "aussi", "assez", "déjà", "encore", "jamais", "presque", "tellement", "du", "à", "complètement", "extrêmement", "mal", "enfin", "juste", "tôt", "tard", "souvent")
     private val etre = mapOf(
         "suis" to setOf(0), "étais" to setOf(0, 1), "serai" to setOf(0), "serais" to setOf(0, 1), "sois" to setOf(0, 1), "es" to setOf(1), "seras" to setOf(1),
+        "sommes" to setOf(3), "étions" to setOf(3), "serons" to setOf(3), "serions" to setOf(3), "soyons" to setOf(3),
         "êtes" to setOf(4), "étiez" to setOf(4), "serez" to setOf(4), "seriez" to setOf(4), "soyez" to setOf(4))
 
-    /** The person speaking or spoken to may be a man or a woman, and "vous" may be several people. */
-    private fun otherAgreements(tokens: SentenceTokens): List<SentenceTokens> {
-        val words = tokens.words
+    private val etreWithOn = setOf("est", "était", "sera", "serait", "soit")
+
+    /** The word that describes whoever speaks or is spoken to, and who that is: 0 for je, 1 for tu, 3 for nous or on, 4 for vous. */
+    private fun description(words: List<String>, saysWe: Boolean): Pair<Int, Int>? {
         val targets = mutableListOf<Pair<Int, Int>>()
         for (index in words.indices) {
-            val allowed = etre[words[index]] ?: continue
+            val isOn = saysWe && words[index] in etreWithOn
+            val allowed = etre[words[index]]
+            if (!isOn && allowed == null) continue
             var cursor = index + 1
-            val after = words.getOrNull(cursor)?.takeIf { it.startsWith("-") }?.let { rows[it.drop(1)] }
-            val row: Int
-            if (after != null) {
-                row = after
-                cursor++
-            } else {
+            var subject = words.getOrNull(cursor)?.takeIf { it.startsWith("-") }?.drop(1)?.takeIf { it in rows }
+            if (subject != null) cursor++ else {
                 var before = index - 1
                 while (before > 0 && words[before] in clitics && !((words[before] == "vous" || words[before] == "nous") && words[before - 1] !in clitics)) before--
-                if (before < 0) continue
-                row = rows[words[before]] ?: continue
+                subject = words.getOrNull(before) ?: continue
             }
-            if (row !in allowed) continue
-            while (cursor < words.size && words[cursor] in between) cursor++
-            if (cursor < words.size) targets += cursor to row
+            val person = rows[subject] ?: continue
+            if (if (isOn) subject != "on" else person !in allowed!!) continue
+            // "Un" only belongs to "un peu". Otherwise a noun follows, which has a gender of its own.
+            while (cursor < words.size && words[cursor] in between && (words[cursor] != "un" || words.getOrNull(cursor + 1) == "peu")) cursor++
+            if (cursor < words.size) targets += cursor to if (isOn) 3 else person
         }
         // One description at a time: two of them would have to change together.
-        val (position, row) = targets.singleOrNull() ?: return emptyList()
+        return targets.singleOrNull()
+    }
+
+    /** The person speaking or spoken to may be a man or a woman, and "vous" may be several people. */
+    private fun otherAgreements(tokens: SentenceTokens, saysWe: Boolean): List<SentenceTokens> {
+        val words = tokens.words
+        val (position, row) = description(words, saysWe) ?: return emptyList()
         val word = words[position]
         val after = words.getOrNull(position + 1) ?: ""
         if (after == "et" || after == "ou" || after in feminine || after in masculine) return emptyList()
@@ -489,8 +496,41 @@ internal object SentenceVariants {
         val man = if (singular in feminine) singular else masculine.getValue(singular)
         val woman = feminine[man] ?: return emptyList()
         val men = if (man.endsWith("s") || man.endsWith("x")) man else if (man.endsWith("al")) man.dropLast(2) + "aux" else man + "s"
-        val options = if (row == 4) listOf(man, woman, men, woman + "s") else listOf(man, woman)
+        val options = when (row) { 4 -> listOf(man, woman, men, woman + "s"); 3 -> listOf(men, woman + "s"); else -> listOf(man, woman) }
         return options.filter { it != word }.map { SentenceTokens(words.toMutableList().apply { this[position] = it }) }
+    }
+
+    /** Of the wordings, one that differs from `matched` only in whether it is about men or women, and when to use it. */
+    fun otherGender(matched: String, texts: List<String>): Alternative? {
+        val words = SentenceTokens.of(matched).words
+        for (text in texts) {
+            val others = SentenceTokens.of(text).words
+            if (others.size != words.size) continue
+            val changed = words.indices.filter { words[it] != others[it] }
+            if (changed.isEmpty()) continue
+            val isFeminine = changed.all { isFeminineForm(others[it], words[it]) }
+            if (!isFeminine && !changed.all { isFeminineForm(words[it], others[it]) }) continue
+            val target = description(words, saysWe = true)?.takeIf { changed == listOf(it.first) }
+            val isPlural = target != null && others[target.first].endsWith(if (isFeminine) "es" else "s")
+            return Alternative(text, when {
+                target?.second == 0 -> if (isFeminine) "if a woman is speaking" else "if a man is speaking"
+                target?.second == 3 -> if (isFeminine) "if you are all women" else "if there is a man among you"
+                target?.second == 4 && isPlural -> if (isFeminine) "to several women" else "to several people"
+                target != null -> if (isFeminine) "to a woman" else "to a man"
+                else -> if (isFeminine) "feminine" else "masculine"
+            })
+        }
+        return null
+    }
+
+    private fun isFeminineForm(word: String, other: String): Boolean {
+        // "J'aie" is another mood of "j'ai".
+        if (other == "ai") return false
+        if (word == other + "e" || feminine[other] == word || word in WordGender.feminine(other)) return true
+        // Several people: "allés" and "allées", "heureux" and "heureuses".
+        if (!word.endsWith("es")) return false
+        return word == other + "es" && other.last() in "sx" || other.endsWith("s") && isFeminineForm(word.dropLast(1), other.dropLast(1)) ||
+            other.endsWith("x") && feminine[other] == word.dropLast(1)
     }
 
     /** The longest first, so that "hier soir" is found before "hier". */

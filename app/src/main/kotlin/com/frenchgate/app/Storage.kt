@@ -122,6 +122,8 @@ class Progress(context: Context, file: File) : SQLiteOpenHelper(context, file.pa
     fun recentAnswers(): List<AnswerRecord> =
         read("SELECT exercise, date, correct FROM answer ORDER BY date DESC LIMIT 5000") { AnswerRecord(getString(0), getLong(1), getInt(2) != 0) }
 
+    fun allAnswers(): List<AnswerRecord> = read("SELECT exercise, date, correct FROM answer") { AnswerRecord(getString(0), getLong(1), getInt(2) != 0) }
+
     fun add(answer: AnswerRecord): Long = put("answer", "exercise" to answer.exerciseID, "date" to answer.date, "correct" to answer.correct)
 
     fun countAsRight(answer: Long) {

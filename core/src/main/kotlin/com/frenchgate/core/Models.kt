@@ -181,13 +181,13 @@ data class Entry(
         is Content.Translation -> {
             // One version of a sentence is enough to read; a word shows all its meanings.
             fun shown(texts: List<String>) = if (content.isSentence) texts[0] else texts.joinToString(" / ")
-            val accepted = if (toFrench) content.french else content.english
+            val answers = if (toFrench) content.french else content.english
             Exercise(
                 id = id,
                 instruction = if (toFrench) "Translate into French" else "Translate into English",
                 prompt = shown(if (toFrench) content.english else content.french),
                 detail = if (toFrench) hint else null,
-                answer = shown(accepted), accepted = accepted,
+                answer = shown(answers), accepted = if (toFrench && !content.isSentence) WordGender.withOthers(answers) else answers,
                 answerLanguage = if (toFrench) Language.FRENCH else Language.ENGLISH, note = note, isSentence = content.isSentence,
             )
         }

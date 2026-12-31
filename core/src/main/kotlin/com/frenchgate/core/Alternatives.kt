@@ -51,14 +51,33 @@ internal val Exercise.variants: List<Variant>
         return SentenceVariants.french(accepted, prompt, person)
     }
 
-/** A few other ways to say it that are worth seeing next to `matched`, the best first. */
-fun Exercise.alternatives(matched: String, limit: Int = 4): List<Alternative> {
-    if (!isTranslatedSentence && !id.startsWith("word/")) return emptyList()
-    val shown = mutableSetOf(alike(matched, answerLanguage))
-    if (!isTranslatedSentence || answerLanguage != Language.FRENCH) {
-        return variants.map { it.text }.filter { shown.add(alike(it, answerLanguage)) }.take(limit).map { Alternative(it, null) }
+/**
+ * A few other ways to say it that are worth seeing next to `matched`, the best first.
+ * @param isRight a missed word already shows all its translations, so only its other genders are left to tell.
+ */
+fun Exercise.alternatives(matched: String, isRight: Boolean = true, limit: Int = 4): List<Alternative> {
+    if (isTranslatedSentence && answerLanguage == Language.FRENCH) {
+        val other = SentenceVariants.otherGender(matched, variants.filter { it.style <= Variant.Style.CASUAL }.map { it.text })
+        return otherWordings(matched, if (other == null) limit else limit - 1) + listOfNotNull(other)
     }
+    if (isTranslatedSentence) return others(matched, variants.map { it.text }, limit)
+    if (id.startsWith("word/")) {
+        val genders = if (answerLanguage == Language.FRENCH) WordGender.others(matched, accepted) else emptyList()
+        return if (isRight) genders + others(matched, accepted - WordGender.withOthers(listOf(matched)).toSet(), limit) else genders
+    }
+    if (!isRight || choices.isNotEmpty()) return emptyList()
+    if (id.startsWith("verb/")) return VerbCatalog.otherForms(matched, this)
+    // When every accepted answer is shown to someone who missed it, they are all worth seeing.
+    return if (answer == accepted.joinToString(" / ")) others(matched, accepted, limit) else emptyList()
+}
 
+private fun Exercise.others(matched: String, texts: List<String>, limit: Int): List<Alternative> {
+    val shown = mutableSetOf(alike(matched, answerLanguage))
+    return texts.filter { shown.add(alike(it, answerLanguage)) }.take(limit).map { Alternative(it, null) }
+}
+
+private fun Exercise.otherWordings(matched: String, limit: Int): List<Alternative> {
+    val shown = mutableSetOf(alike(matched, answerLanguage))
     val person = personIn(matched)
     val curated = accepted.toSet()
     val words = Phrase.words(matched, Language.FRENCH)
