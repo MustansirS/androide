@@ -49,6 +49,7 @@ fun HomeScreen(model: AppModel, isServiceOn: Boolean, open: (Screen) -> Unit) = 
     } else LivingScene(true, Modifier.fillMaxWidth().height(170.dp))
     SectionLabel("Your level")
     LevelPicker(model)
+    model.levelAdvice?.let { if (model.suggestsNextLevel) NextLevelPanel(model, it, canPostpone = true) }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Stat(model.progress.practised, "Practised", Modifier.weight(1f))
         Stat(model.streak, "Day streak", Modifier.weight(1f).testTag("practice")) { open(Screen.Practice) }

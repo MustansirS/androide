@@ -40,8 +40,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frenchgate.app.AppModel
 import com.frenchgate.app.art.Theme
+import com.frenchgate.core.AnswerTotals
 import com.frenchgate.core.Catalog
 import com.frenchgate.core.Level
+import com.frenchgate.core.LevelAdvice
 import com.frenchgate.core.LevelReport
 import com.frenchgate.core.MINUTE
 import com.frenchgate.core.PracticeReport
@@ -67,8 +69,14 @@ fun PracticeScreen(model: AppModel, back: () -> Unit) = Page(back, spacing = 12.
     DayChart(report.days(days, now = now))
     SectionLabel("Time per section")
     SectionChart(total)
+    model.levelAdvice?.let {
+        SectionLabel("Your next level")
+        NextLevelPanel(model, it)
+    }
     SectionLabel("How each level is going")
     LevelTable(model.levels, model.level)
+    SectionLabel("Questions answered")
+    TotalsTable(remember { model.answerTotals() }, model.level)
 }
 
 @Composable
@@ -172,17 +180,61 @@ private fun SectionChart(total: PracticeReport.Total) = Column(Modifier.fillMaxW
     }
 }
 
+/**
+ * Whether it is time to move up, and what is still missing if not.
+ * @param canPostpone on the home screen, where it comes up by itself.
+ */
+@Composable
+fun NextLevelPanel(model: AppModel, advice: LevelAdvice, canPostpone: Boolean = false) = Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.testTag("next-level").semantics(mergeDescendants = true) {}, Arrangement.spacedBy(4.dp)) {
+        Text(advice.title, style = Theme.heading, color = Theme.text)
+        Text(advice.text, style = Theme.body, color = Theme.text)
+        if (advice.isReady) {
+            val few = advice.hardlyPractised.joinToString { it.title }
+            Caption((if (few.isEmpty()) "" else "You have hardly practised this at ${advice.level}: $few. ") + "Easier questions keep coming back after you move up, and you can always go back.")
+        }
+    }
+    if (advice.isReady) {
+        GateButton("Move up to ${advice.next}") { model.level = advice.next }
+        if (canPostpone) GateButton("Not yet", isOutlined = true) { model.postponeNextLevel() }
+    }
+}
+
+@Composable
+private fun LevelNames(own: Level) = Row(Modifier.padding(top = 6.dp, bottom = 4.dp).clearAndSetSemantics {}, Arrangement.spacedBy(3.dp)) {
+    Spacer(Modifier.width(NAMES))
+    for (level in Catalog.levels) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("$level", style = Theme.heading, color = Theme.text)
+        if (level == own) Box(Modifier.width(22.dp).height(3.dp).background(Theme.accent))
+    }
+}
+
+@Composable
+private fun TotalsTable(totals: AnswerTotals, own: Level) = Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(8.dp)) {
+    Caption("How many you got right, out of all you ever answered. A question counts each time it comes up, but only your first try.")
+    LevelNames(own)
+    for (section in Section.withContent + null) {
+        if (section == null) Box(Modifier.fillMaxWidth().height(1.dp).background(Theme.text.copy(alpha = 0.16f)))
+        val counts = Catalog.levels.map { it to totals.count(section, it) }
+        val spoken = counts.filter { it.second.all > 0 }.map { (level, count) -> "$level ${count.right} right of ${count.all}" }.ifEmpty { listOf("none yet") }.joinToString()
+        Row(Modifier.testTag("totals-${section?.key ?: "all"}").clearAndSetSemantics { contentDescription = "${section?.title ?: "All sections"}: $spoken" }, Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
+            Text(section?.shortTitle ?: "All", Modifier.width(NAMES), style = Theme.body, color = Theme.text, maxLines = 1, softWrap = false)
+            for ((_, count) in counts) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (count.all == 0) Caption("–") else {
+                    Text("${count.right}", style = Theme.caption, color = Theme.text, fontWeight = FontWeight.Bold, maxLines = 1)
+                    // Numbers in the thousands are wider than their column, but there is room between them.
+                    Text("of ${count.all}", Modifier.wrapContentWidth(unbounded = true), style = Theme.caption, color = Theme.muted, softWrap = false)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun LevelTable(levels: LevelReport, own: Level) = Column(Modifier.fillMaxWidth().panel(), Arrangement.spacedBy(3.dp)) {
     var chosen by remember { mutableStateOf<Section?>(null) }
     Caption("How many in 100 you get right the first time. Your level is underlined.")
-    Row(Modifier.padding(top = 6.dp, bottom = 4.dp).clearAndSetSemantics {}, Arrangement.spacedBy(3.dp)) {
-        Spacer(Modifier.width(NAMES))
-        for (level in Catalog.levels) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$level", style = Theme.heading, color = Theme.text)
-            if (level == own) Box(Modifier.width(22.dp).height(3.dp).background(Theme.accent))
-        }
-    }
+    LevelNames(own)
     for (section in Section.withContent) {
         val percents = Catalog.levels.map { levels.percentRight(section, it) }
         val spoken = Catalog.levels.zip(percents).mapNotNull { (level, percent) -> percent?.let { "$level $it percent" } }.ifEmpty { listOf("too few answers") }.joinToString()

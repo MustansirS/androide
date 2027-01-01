@@ -2,12 +2,14 @@ package com.frenchgate.app
 
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.frenchgate.app.art.Look
 import com.frenchgate.app.art.Theme
 import com.frenchgate.app.art.ThemeID
 import com.frenchgate.core.AnswerRecord
+import com.frenchgate.core.AnswerTotals
 import com.frenchgate.core.Catalog
 import com.frenchgate.core.DeckBuilder
 import com.frenchgate.core.Entry
@@ -17,6 +19,7 @@ import com.frenchgate.core.KnownWordTest
 import com.frenchgate.core.LearningProgress
 import com.frenchgate.core.Level
 import com.frenchgate.core.LevelReport
+import com.frenchgate.core.MINUTE
 import com.frenchgate.core.PracticeActivity
 import com.frenchgate.core.PracticeClock
 import com.frenchgate.core.PracticeReport
@@ -187,10 +190,28 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
             if (new == levelState) return
             levelState = new
             settings.edit().putString(LEVEL, new.name).apply()
+            notYet = 0
             // An unfinished session was built for the old level.
             discardSession()
             updateWidget()
         }
+
+    /** Whether it is time for the next level. `null` at the highest one. */
+    val levelAdvice get() = levels.advice(level)
+
+    private var notYetState by mutableLongStateOf(settings.getLong(NOT_YET, 0))
+    /** When the user last put the next level off. */
+    private var notYet
+        get() = notYetState
+        set(time) {
+            notYetState = time
+            settings.edit().putLong(NOT_YET, time).apply()
+        }
+
+    /** Whether to bring up the next level without being asked. Not for two weeks after "Not yet". */
+    val suggestsNextLevel get() = levelAdvice?.isReady == true && clock() - notYet > TWO_WEEKS
+
+    fun postponeNextLevel() { notYet = clock() }
 
     private var sortOnlyState by mutableStateOf(Level.named(settings.getString(SORT_ONLY, null) ?: ""))
     /** The one level whose words the user wants to sort. `null` leaves the choice to [WordSorter]. */
@@ -504,7 +525,9 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
 
     // Practice time
 
-    /** Everything the page with the statistics shows. */
+    fun answerTotals() = AnswerTotals(saved.allAnswers())
+
+    /** What the page with the statistics shows about time. */
     fun practiceReport() = PracticeReport(saved.practice(), saved.recentAnswers(), timedSince)
 
     fun startTiming(activity: PracticeActivity) {
@@ -578,5 +601,7 @@ class AppModel(private val storage: Storage, val blocked: BlockedApps, private v
         private const val GROUPING = "knownWordsGrouping"
         private const val UNLOCK_TYPE = "unlockSessionType"
         private const val TIMED_SINCE = "timedSince"
+        private const val NOT_YET = "nextLevelNotYet"
+        private const val TWO_WEEKS = 14 * 24 * 60 * MINUTE
     }
 }

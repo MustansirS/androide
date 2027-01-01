@@ -73,4 +73,27 @@ class LevelReportTest {
         assertEquals(0, bad.count { it == Level.B2 })
         assertTrue(bad.count { it < Level.B1 } > 140, "$bad")
     }
+
+    @Test fun readyForTheNextLevel() {
+        fun advice(vararg results: Triple<Section, Int, Int>) = LevelReport(results.flatMap { (section, right, count) -> answers(section, Level.A2, right, count) }).advice(Level.A2)!!
+        val ready = advice(Triple(Section.VOCABULARY, 19, 20), Triple(Section.GRAMMAR, 16, 20))
+        assertTrue(ready.isReady)
+        assertEquals("You got 35 of your latest 40 A2 questions right, or 87%.", ready.text)
+        assertTrue(!advice(Triple(Section.VOCABULARY, 50, 50)).isReady, "one section is not enough")
+        assertTrue(!advice(Triple(Section.VOCABULARY, 17, 20), Triple(Section.GRAMMAR, 16, 20)).isReady)
+        val weak = advice(Triple(Section.VOCABULARY, 20, 20), Triple(Section.NOUNS, 20, 20), Triple(Section.GRAMMAR, 13, 20))
+        assertTrue(!weak.isReady && weak.behind?.section == Section.GRAMMAR)
+        assertEquals(null, LevelReport().advice(Level.C1), "nothing comes after it")
+
+        // Whoever has learned the questions since the first time is ready.
+        val first = answers(Section.VOCABULARY, Level.A1, 0) + answers(Section.SENTENCES, Level.A1, 0)
+        assertTrue(LevelReport(first + first.map { it.copy(date = it.date + 100_000, correct = true) }).advice(Level.A1)!!.isReady)
+    }
+
+    @Test fun totalsCountEveryAnswer() {
+        val some = answers(Section.VOCABULARY, Level.A1, 3, 5)
+        val totals = AnswerTotals(some + some + answers(Section.VERBS, Level.A1, 1, 2) + AnswerRecord("gone", NOW, true))
+        assertEquals(AnswerTotals.Count(6, 10), totals.count(Section.VOCABULARY, Level.A1))
+        assertEquals(AnswerTotals.Count(7, 12), totals.count(null, Level.A1))
+    }
 }

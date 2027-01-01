@@ -59,6 +59,7 @@ import com.frenchgate.core.WordList
 import com.frenchgate.core.WordMark
 import com.frenchgate.core.WhatsNew
 import com.frenchgate.core.WordSorter
+import com.frenchgate.core.alternatives
 import com.frenchgate.core.choices
 import com.frenchgate.core.facts
 import com.frenchgate.core.wordKind
@@ -563,6 +564,52 @@ class AppTest {
         tag("levels-verbs").press()
         tag("mix").performScrollTo().assertTextContains("Verbs: new questions are now ", substring = true)
         picture("practice-3-levels")
+        tag("totals-all").performScrollTo().assert(hasContentDescription(" right of ", substring = true))
+        picture("practice-4-totals")
+    }
+
+    @Test fun nextLevel() {
+        set("blockingOn", false)
+        launch()
+        tag("next-level").assertDoesNotExist()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { app.storage.value.progress.change { addSamplePractice() } }
+        launch()
+        tag("next-level").assertTextContains("You are ready for A2")
+        picture("next-level-home")
+        text("Not yet").press()
+        tag("next-level").assertDoesNotExist()
+
+        // The page with the progress still offers it.
+        tag("practice").press()
+        text("Move up to A2").performScrollTo()
+        picture("next-level-page")
+        text("Move up to A2").performClick()
+        assertEquals(Level.A2, model.level)
+        text("Move up to A2").assertDoesNotExist()
+        tag("next-level").assertExists()
+    }
+
+    @Test fun eitherGenderIsRight() {
+        launch()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            model.startSession(SessionType(section = Section.VOCABULARY, topics = setOf("Describing things")))
+        }
+        var seen = 0
+        while (seen < 2 && model.summary == null) {
+            val exercise = model.session!!.current!!
+            val feminine = exercise.alternatives(exercise.accepted[0], isRight = false).firstOrNull()?.text
+            // The feminine whenever there is one, and then a mistake. Any other word is answered rightly, or it would keep coming back.
+            val isMistake = seen == 1 && feminine != null
+            answer(isMistake) { feminine ?: it }
+            if (feminine != null) {
+                tag("feedback").assertTextContains(if (isMistake) "Not quite" else "Correct")
+                tag("alternatives").performScrollTo().assertTextContains(if (isMistake) "feminine" else "masculine")
+                picture(if (isMistake) "gender-wrong" else "gender-right")
+                seen++
+            }
+            next()
+        }
+        assertEquals(2, seen)
     }
 
     private fun Progress.addSamplePractice() {

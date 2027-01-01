@@ -9,11 +9,19 @@ import kotlin.math.roundToInt
  */
 class LevelReport(answers: List<AnswerRecord> = emptyList()) {
     /** Later answers to the same question say how well it was remembered, not how hard its level is. */
-    private val latest: Map<Pair<Section, Level>, List<Boolean>> = answers.sortedBy { it.date }.distinctBy { it.exerciseID }.mapNotNull { answer ->
-        val section = Catalog.section(answer.exerciseID) ?: return@mapNotNull null
-        val level = Catalog.level(answer.exerciseID) ?: return@mapNotNull null
-        (section to level) to answer.correct
-    }.groupBy({ it.first }, { it.second }).mapValues { (_, all) -> all.takeLast(WINDOW) }
+    private val latest = byLevel(answers.sortedBy { it.date }).mapValues { (_, all) -> all.takeLast(WINDOW) }
+    /** How the latest different questions went when they last came up, which also counts what was learned since the first time. */
+    private val current = byLevel(answers.sortedByDescending { it.date }).mapValues { (_, all) -> all.take(WINDOW) }
+
+    /** Whether the first answer to each question was right. */
+    private fun byLevel(answers: List<AnswerRecord>): Map<Pair<Section, Level>, List<Boolean>> =
+        answers.distinctBy { it.exerciseID }.mapNotNull { answer -> place(answer.exerciseID)?.let { it to answer.correct } }.groupBy({ it.first }, { it.second })
+
+    /** Whether it is time for the level above `own`. `null` at the highest level. */
+    fun advice(own: Level): LevelAdvice? {
+        val next = Catalog.levels.firstOrNull { it > own } ?: return null
+        return LevelAdvice(own, next, Section.withContent.mapNotNull { section -> current[section to own]?.let { results -> LevelAdvice.Result(section, results.count { it }, results.size) } })
+    }
 
     /** From 0 to 1. */
     internal fun score(section: Section, level: Level): Double {
